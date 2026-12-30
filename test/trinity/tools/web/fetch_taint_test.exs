@@ -67,4 +67,21 @@ defmodule Trinity.Tools.Web.FetchTaintTest do
 
     assert {:error, {:approval_required, _}, _} = call(ctx, "web_fetch", @page)
   end
+
+  test "a host that is not public asks, and once approved is fetched", %{ctx: ctx} do
+    web = Application.get_env(:trinity, :web, [])
+
+    Application.put_env(
+      :trinity,
+      :web,
+      Keyword.put(web, :resolver, fn _ -> {:ok, [{10, 0, 0, 5}]} end)
+    )
+
+    for url <- ["http://localhost:4000/text", "http://private.test/text"] do
+      args = %{"url" => url}
+      assert {:error, {:approval_required, id}, _} = call(ctx, "web_fetch", args)
+      {:ok, _} = Permissions.decide_request(id, :once)
+      assert {:ok, %{content: "plain text body"}, _} = call(ctx, "web_fetch", args)
+    end
+  end
 end

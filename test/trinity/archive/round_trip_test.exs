@@ -206,12 +206,12 @@ defmodule Trinity.Archive.RoundTripTest do
     refute Enum.any?(names, &String.ends_with?(&1, ".key"))
     assert "manifest.json" in names
 
-    # Restored with the keys, the key file has the mode the custody expects.
+    # Restored with the keys, every key file has the mode the custody expects.
     target = Layout.of(Path.join(tmp, "with-keys"))
     File.mkdir_p!(target.data_dir)
     assert {:ok, _} = Archive.import(Path.join(tmp, "keys.tar.gz"), target)
-    [key] = Path.wildcard(Path.join(target.keys_dir, "receipts-*.key"))
-    assert File.stat!(key).mode |> Bitwise.band(0o777) == 0o600
+    assert [_ | _] = keys = Path.wildcard(Path.join(target.keys_dir, "receipts-*.key"))
+    for key <- keys, do: assert(File.stat!(key).mode |> Bitwise.band(0o777) == 0o600)
   end
 
   test "AC3: a non-empty target refuses with what it found; forced, the result states what it replaced",

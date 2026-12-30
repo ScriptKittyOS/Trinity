@@ -41,7 +41,7 @@ defmodule Trinity.MCP.BridgeTest do
     assert {:ok, result, meta} =
              Effects.Runner.run(%{id: "c1", name: "mcp:b:add", args: %{"a" => 2, "b" => 3}}, ctx)
 
-    assert result.content =~ ~s("sum": 5)
+    assert Jason.decode!(result.content) == %{"sum" => 5}
 
     assert [%{taint: :untrusted, origin: "tool:mcp:b:add", source_ref: "mcp://b/add"}] =
              result.parts
@@ -77,7 +77,7 @@ defmodule Trinity.MCP.BridgeTest do
     assert {:ok, result, _} =
              Effects.Runner.run(%{id: "c1", name: "mcp:a:echo", args: %{"text" => "x"}}, ctx)
 
-    assert result.content =~ ~s("echoed": "x")
+    assert Jason.decode!(result.content) == %{"echoed" => "x"}
     kinds = scope |> Receipts.list() |> Enum.map(&{&1.kind, &1.subject["phase"]})
     assert {"effect", "admit"} in kinds and {"effect", "done"} in kinds
   end

@@ -151,7 +151,8 @@ read free text: the shell is `:exec`, asks every time, and the BEAM is not an OS
 `web_fetch` in that session asks from then on: whether a request carries bytes read earlier cannot be
 decided against any encoding of them. The taint never gates the read itself. Under `:regulated`, a
 `network: :allow` default with no `TRINITY_REGULATED_EGRESS` refuses the boot (OWASP ASI02's egress
-allow-list), and with one, `web_fetch` asks for a host not on it.
+allow-list), and with one, `web_fetch` asks for a host not on it and follows no redirect to one.
+Such a host, and any host in a tagged session, asks before its name is looked up.
 
 ## Provenance (Slice 022, M1 as built)
 
@@ -164,8 +165,21 @@ A compaction (slice 023) is a summary the model wrote over rows that may have be
 the maximum taint of its inputs and the digests of the parts it summarised, and an untrusted compaction is
 rendered into the system prompt inside an `<untrusted>` block like any other outside content.
 `blocked` parts are rendered as a placeholder; nothing writes one yet (024's receipts and the sentinel are where
-a block comes from). `web_fetch` refuses no page by content, runs no JavaScript, and escalates a URL whose host
-is not public (loopback, private, link-local) to `:ask`.
+a block comes from). `web_fetch` refuses no page by content and runs no JavaScript.
+
+**Where `web_fetch` connects.** A URL whose host is not public escalates to `:ask`. An address is judged by
+range, IPv4 and IPv6 alike (unspecified, loopback, private, carrier-grade NAT, link-local, unique-local,
+multicast, reserved and documentation ranges are not public, and an IPv4 address carried inside an IPv6 one is
+judged as itself). A name is public only if it is not a local one (`localhost`, `.localhost`, `.local`,
+`.internal`, `.localdomain`) and every address it resolves to is public; what does not parse or resolve is not.
+The request goes to an address that was judged, with the name kept for the `Host` header, SNI and the
+certificate check. Redirects are followed by `web_fetch` itself, at most five, each judged: a public URL may
+lead only to public hosts, and a URL that is not public only to its own host and port. Credentials a
+configuration sets go only to the scheme, host and port asked for.
+Limits: the name is resolved when the call is judged, so a lookup can leave the machine before the gate's
+answer; a persona setting, grant or rule that allows `web_fetch` outranks the escalation, as it does for
+every tool; and the `learn` tool and the Skills page fetch without escalating, so there a name that resolves
+to a non-public address is refused, while a URL that itself names a local address is fetched.
 
 ## Skills (Slice 041)
 
