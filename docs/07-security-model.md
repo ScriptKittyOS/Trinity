@@ -151,7 +151,8 @@ read free text: the shell is `:exec`, asks every time, and the BEAM is not an OS
 `web_fetch` in that session asks from then on: whether a request carries bytes read earlier cannot be
 decided against any encoding of them. The taint never gates the read itself. Under `:regulated`, a
 `network: :allow` default with no `TRINITY_REGULATED_EGRESS` refuses the boot (OWASP ASI02's egress
-allow-list), and with one, `web_fetch` asks for a host not on it.
+allow-list), and with one, `web_fetch` asks for a host not on it and follows no redirect to one.
+Such a host, and any host in a tagged session, asks before its name is looked up.
 
 ## Provenance (Slice 022, M1 as built)
 
@@ -164,8 +165,20 @@ A compaction (slice 023) is a summary the model wrote over rows that may have be
 the maximum taint of its inputs and the digests of the parts it summarised, and an untrusted compaction is
 rendered into the system prompt inside an `<untrusted>` block like any other outside content.
 `blocked` parts are rendered as a placeholder; nothing writes one yet (024's receipts and the sentinel are where
-a block comes from). `web_fetch` refuses no page by content, runs no JavaScript, and escalates a URL whose host
-is not public (loopback, private, link-local) to `:ask`.
+a block comes from). `web_fetch` refuses no page by content and runs no JavaScript.
+
+**Where `web_fetch` connects.** A URL whose host is not public escalates to `:ask`. An address is judged by
+range, IPv4 and IPv6 alike (unspecified, loopback, private, carrier-grade NAT, link-local, unique-local,
+multicast, reserved and documentation ranges are not public, and an IPv4 address carried inside an IPv6 one is
+judged as itself). A name is public only if it is not a local one (`localhost`, `.localhost`, `.local`,
+`.internal`, `.localdomain`) and every address it resolves to is public; what does not parse or resolve is not.
+The request goes to an address that was judged, with the name kept for the `Host` header, SNI and the
+certificate check. Redirects are followed by `web_fetch` itself, at most five, each judged: a public URL may
+lead only to public hosts, and a URL that is not public only to its own host and port.
+Limits: the name is resolved when the call is judged, so a lookup can leave the machine before the gate's
+answer; a persona setting, grant or rule that allows `web_fetch` outranks the escalation, as it does for
+every tool; and the `learn` tool and the Skills page fetch without escalating, so there a name that resolves
+to a non-public address is refused, while a URL that itself names a local address is fetched.
 
 ## Skills (Slice 041)
 
@@ -467,11 +480,16 @@ click can send the window only to a path of this app, never to a URL.
   asks `Identities.admit/3` before anything else happens. The code is six characters from an
   alphabet without the pairs a person misreads, lives ten minutes, and is compared in constant
   time. It is shown on `/gateways` and nowhere else, which is the whole of the proof: a sender
-  who can read it is at the owner's desktop. A configured allowlist
+  who can read it is at the owner's desktop. The prompt therefore says where the code is and never
+  what it is. A configured allowlist
   (`config :trinity, :gateways, allowlist: [{adapter, id}]`) pairs a known id at first sight.
 - **An identity is `(adapter, external_user_id)`**, because an id means nothing outside the
   platform that issued it, and a revoked row is kept rather than deleted: turning someone away is
   a thing the page records rather than a thing it forgets.
+- **A short approval id decides one request or none.** A channel shows the first eight characters
+  of an id, and ids begin with the time, so requests raised within about a minute can share them.
+  When several match, none is decided: the reply gives the full id, the tool and the arguments of
+  this conversation's own requests, and only counts those of other sessions.
 - **Rate limits per external user**: a token bucket in the router's own state, above the session,
   so a flood costs a row lookup and nothing more. A throttled sender is told, not dropped.
 - **An adapter carries text and nothing else.** It never calls the LLM, never touches a session

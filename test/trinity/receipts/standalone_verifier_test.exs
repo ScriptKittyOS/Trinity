@@ -52,6 +52,10 @@ defmodule Trinity.Receipts.StandaloneVerifierTest do
     export
   end
 
+  # The registry holds every key the machine has used, so its last row need not be this chain's.
+  defp signing_key(%{"registry" => rows, "receipts" => [%{"key_id" => id} | _]}),
+    do: Enum.find(rows, &(&1["key_id"] == id))
+
   # The script copied into the empty directory, run there with only elixir on the path.
   defp run_script(dir, export, args \\ @n6) do
     script = Path.join(dir, "verify_receipt.exs")
@@ -85,7 +89,7 @@ defmodule Trinity.Receipts.StandaloneVerifierTest do
 
     compromised =
       update_in(export["registry"], fn rows ->
-        rows ++ [Map.put(List.last(rows), "status", "compromised")]
+        rows ++ [Map.put(signing_key(export), "status", "compromised")]
       end)
 
     assert {"compromised key: " <> _, 6} = run_script(dir, compromised)
@@ -130,7 +134,7 @@ defmodule Trinity.Receipts.StandaloneVerifierTest do
       end),
       Map.put(export, "registry", []),
       update_in(export["registry"], fn rows ->
-        rows ++ [Map.put(List.last(rows), "status", "compromised")]
+        rows ++ [Map.put(signing_key(export), "status", "compromised")]
       end),
       Map.put(export, "checkpoints", []),
       Map.put(export, "receipts", Enum.reject(export["receipts"], &(&1["seq"] == 5)))

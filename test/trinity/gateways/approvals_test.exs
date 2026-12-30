@@ -158,6 +158,61 @@ defmodule Trinity.Gateways.ApprovalsTest do
     refute Cap.allows?(@adapter, nil)
   end
 
+  # Approval ids are UUIDv7, whose first 48 bits are the time in milliseconds, so requests raised
+  # within about 65 seconds of each other can share the eight characters a person is shown.
+  test "a short id that two pending requests share decides neither, and the reply tells them apart" do
+    session_id = session_for_conversation()
+    first = request(session_id, "a.md")
+    second = request_sharing_short_id(session_id, first, "b.md")
+    short = String.slice(first, 0, 8)
+
+    assert {:ok, :command} = Router.inbound(@adapter, @conv, @user, "/approve #{short}")
+    reply = @conv |> Console.text() |> List.last()
+    assert reply =~ "matches 2 pending requests"
+    assert reply =~ first and reply =~ "a.md"
+    assert reply =~ second and reply =~ "b.md"
+    assert %Approval{status: "pending"} = Permissions.get_approval(first)
+    assert %Approval{status: "pending"} = Permissions.get_approval(second)
+
+    assert {:ok, :command} = Router.inbound(@adapter, @conv, @user, "/approve #{second}")
+    assert %Approval{status: "allowed"} = Permissions.get_approval(second)
+    assert %Approval{status: "pending"} = Permissions.get_approval(first)
+  end
+
+  test "an ambiguous short id shows nothing of a request from another conversation" do
+    mine = request(session_for_conversation(), "mine.md")
+    other = request_sharing_short_id(Trinity.Factory.session!().id, mine, "theirs.md")
+
+    assert {:ok, :command} =
+             Router.inbound(@adapter, @conv, @user, "/deny #{String.slice(mine, 0, 8)}")
+
+    reply = @conv |> Console.text() |> List.last()
+    assert reply =~ mine and reply =~ "mine.md"
+    refute reply =~ other
+    refute reply =~ "theirs.md"
+    assert reply =~ "1 in another session"
+    assert %Approval{status: "pending"} = Permissions.get_approval(mine)
+    assert %Approval{status: "pending"} = Permissions.get_approval(other)
+  end
+
+  defp request(session_id, path) do
+    {:ok, %Approval{id: id}} =
+      Permissions.request_approval(session_id, "write_note", %{"path" => path}, risk: :write)
+
+    id
+  end
+
+  # The short form changes every 65 seconds, so a pair raised across a change is raised again.
+  defp request_sharing_short_id(session_id, id, path, tries \\ 3) do
+    other = request(session_id, path)
+
+    cond do
+      String.slice(other, 0, 8) == String.slice(id, 0, 8) -> other
+      tries == 0 -> flunk("no two ids shared a short form: #{id} #{other}")
+      true -> request_sharing_short_id(session_id, id, path, tries - 1)
+    end
+  end
+
   test "a raised request in someone else's session is not rendered into this channel" do
     _mine = session_for_conversation()
 

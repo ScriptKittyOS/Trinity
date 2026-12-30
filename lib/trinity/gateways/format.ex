@@ -118,6 +118,10 @@ defmodule Trinity.Gateways.Format do
   @spec short(String.t()) :: String.t()
   def short(id) when is_binary(id), do: String.slice(id, 0, 8)
 
+  @doc "A request in one line: its tool and its arguments, shortened."
+  @spec request(Approval.t()) :: String.t()
+  def request(%Approval{} = approval), do: "#{approval.tool}: #{summarise(approval.args)}"
+
   defp summarise(args) when map_size(args) == 0, do: "(no arguments)"
 
   defp summarise(args) do

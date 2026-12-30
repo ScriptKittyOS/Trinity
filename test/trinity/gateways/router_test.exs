@@ -54,8 +54,11 @@ defmodule Trinity.Gateways.RouterTest do
 
     [shown] = Console.text(@conv)
     {:ok, identity, _} = Identities.admit("console", @user)
-    assert shown =~ identity.code
     assert shown =~ "pair"
+
+    # The code is shown on /gateways and nowhere else (docs/07). A prompt that carried it would let
+    # anyone who can write to the channel pair by echoing it back.
+    refute shown =~ identity.code
 
     # No session was created and the model was never called for someone not let in.
     assert Router.session_of(@adapter, @conv) == nil
