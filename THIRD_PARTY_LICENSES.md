@@ -135,7 +135,7 @@ it, and a reader should not infer from an entry here that the component is in a 
 | `ssl` | `11.6.0.5` | Apache-2.0 | bom |
 | `stdlib` | `7.3.0.2` | Apache-2.0 | bom |
 | `stream_data` | `1.4.0` | Apache-2.0 | bom |
-| `tailwind` | `0.5.1` | MIT | bom |
+| `tailwind` | `0.5.3` | MIT | bom |
 | `telemetry` | `1.4.2` | Apache-2.0 | bom |
 | `telemetry_metrics` | `1.2.0` | Apache-2.0 | bom |
 | `telemetry_poller` | `1.3.0` | Apache-2.0 | bom |
