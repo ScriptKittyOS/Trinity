@@ -121,13 +121,13 @@ defmodule Trinity.Versions do
     },
     %{
       name: "FIPS leg base image (UBI9)",
-      pin: "**sha256:9295c5c688f487fa5cf27a734fa55ecd57aeb7dc0904ba537da4f42dfa1d0acb**",
+      pin: "**sha256:2d21cd0f4df65ece0483d3c4469887d09070077ebef20efb9f3da67016718096**",
       lock: nil,
       from:
         {:file, "ci/fips/Containerfile",
-         "registry.access.redhat.com/ubi9/ubi@sha256:9295c5c688f487fa5cf27a734fa55ecd57aeb7dc0904ba537da4f42dfa1d0acb"},
+         "registry.access.redhat.com/ubi9/ubi@sha256:2d21cd0f4df65ece0483d3c4469887d09070077ebef20efb9f3da67016718096"},
       note:
-        "Added at Slice 003: the base of the FIPS build leg's image (docs/fips-leg.md), `registry.access.redhat.com/ubi9/ubi:latest` resolved by digest on 2026-09-20 (Red Hat Enterprise Linux release 9.8, `openssl-libs 3.5.8-1.el9_8`, `openssl-fips-provider-so 3.0.7-11.el9_8`). The image itself is OTP built from source with `--enable-fips` against that OpenSSL (the container pin, `ci/container.tool-versions`: 28.5.0.5 until 2026-10-08, 28.5.0.7 since), plus Elixir 1.20.4; the two archives are pinned by SHA-256 in the Containerfile and the image tag is `scripts/fips_image_tag.sh` over `.tool-versions`, `ci/container.tool-versions` and the Containerfile. The FIPS provider the image runs is what the distribution ships and names; docs/fips-leg.md states what Trinity does and does not claim about it."
+        "Added at Slice 003: the base of the FIPS build leg's image (docs/fips-leg.md), `registry.access.redhat.com/ubi9/ubi:9.9` resolved by digest on 2026-12-30 (Red Hat Enterprise Linux release 9.9, `openssl-libs 3.5.10-1.el9_9`, `openssl-fips-provider-so 3.0.7-11.el9_8`, the same `fips.so` as the 9.8 base of 2026-09-20 to 2026-12-30). The image itself is OTP built from source with `--enable-fips` against that OpenSSL (the container pin, `ci/container.tool-versions`: 28.5.0.5 until 2026-10-08, 28.5.0.7 since), plus Elixir 1.20.4; the two archives are pinned by SHA-256 in the Containerfile and the image tag is `scripts/fips_image_tag.sh` over `.tool-versions`, `ci/container.tool-versions` and the Containerfile. The FIPS provider the image runs is what the distribution ships and names; docs/fips-leg.md states what Trinity does and does not claim about it."
     },
     %{
       name: "Headless image runtime base (UBI9 micro)",

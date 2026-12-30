@@ -13,10 +13,12 @@
 # OTP 28.5.0.11's digest was read from the release's SHA256.txt and the release API's asset digest,
 # and matched a download, on 2026-12-29 (28.5.0.8 on 2026-10-20, 28.5.0.7 on 2026-10-08).
 #
-# Base pinned by digest, not tag: registry.access.redhat.com/ubi9/ubi:latest resolved on
-# 2026-09-20 (Red Hat Enterprise Linux release 9.8, openssl-libs 3.5.8-1.el9_8, FIPS provider
-# 3.0.7). A base change is a diff here and a rebuild, never a silent drift under a moving tag.
-FROM registry.access.redhat.com/ubi9/ubi@sha256:9295c5c688f487fa5cf27a734fa55ecd57aeb7dc0904ba537da4f42dfa1d0acb
+# Base pinned by digest, not tag: the index under registry.access.redhat.com/ubi9/ubi:9.9, read on
+# 2026-12-30 with a signature that verifies against Red Hat's release key (Red Hat Enterprise Linux
+# release 9.9, openssl-libs 3.5.10-1.el9_9, openssl-fips-provider-so 3.0.7-11.el9_8; its fips.so is
+# byte for byte the one of the 9.8 base this replaced). A base change is a diff here and a rebuild,
+# never a silent drift under a moving tag.
+FROM registry.access.redhat.com/ubi9/ubi@sha256:2d21cd0f4df65ece0483d3c4469887d09070077ebef20efb9f3da67016718096
 
 ARG OTP_VERSION
 ARG ELIXIR_VERSION

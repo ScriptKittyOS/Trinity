@@ -41,19 +41,20 @@ to that provider, on that host, not to this software. **Anything not established
 Because the honest answer depends on the host, and this repository cannot know it.
 
 `docs/fips-leg.md` is the only place a certificate number appears in this tree, and it appears with
-a qualification that this inventory repeats rather than softens. From `docs/fips-leg.md:53-59`:
+a qualification that this inventory repeats rather than softens. From `docs/fips-leg.md:53-60`:
 
-> Red Hat's page, https://access.redhat.com/compliance/fips, read 2026-09-20, lists for Red Hat
-> Enterprise Linux 9.8 the module "OpenSSL", version `3.0.7-395c1a240fbfffd8`, CMVP certificate
-> #4857, status "Active". The version string the image reports and the version string the page
-> lists differ in their build hash. Trinity does not claim they are the same binary, and does not
+> Red Hat's page, https://access.redhat.com/compliance/fips, read 2026-12-30, lists for Red Hat
+> Enterprise Linux 9.9 the module "OpenSSL", version `3.0.7-395c1a240fbfffd8`, package
+> `openssl-fips-provider-3.0.7-6.el9`, CMVP certificate #5573 (formerly #4857), status "Active".
+> The image's package is `3.0.7-11.el9_8` and the version string it reports differs from the
+> listed one in its build hash. Trinity does not claim they are the same binary, and does not
 > claim a validation. What the leg establishes is narrower and exact: the gate and the suite run
 > with OTP in FIPS mode against the FIPS provider that this distribution ships and names, with the
 > algorithms the mode removes listed below. Whether a deployment's provider is a validated one is
 > that deployment's question, answered from the certificate and the running binary, not from this
 > file.
 
-So: **certificate #4857 is the certificate of a Red Hat module**, cited for your convenience in
+So: **certificate #5573 is the certificate of a Red Hat module**, cited for your convenience in
 checking your own host. It is not Trinity's certificate, it does not travel with this software, and
 on a different distribution it is irrelevant.
 
