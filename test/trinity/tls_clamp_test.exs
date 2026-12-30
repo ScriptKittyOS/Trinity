@@ -97,7 +97,7 @@ defmodule Trinity.TLSClampTest do
       found =
         for {app, mod, _imports} <- modules(),
             app != :ssl,
-            String.contains?(code_names(mod), "tlsv1.3"),
+            String.contains?(code_names(app, mod), "tlsv1.3"),
             uniq: true,
             do: mod
 
@@ -281,16 +281,18 @@ defmodule Trinity.TLSClampTest do
   defp modules do
     for app <- release_applications(),
         mod <- Application.spec(app, :modules) || [],
-        path = :code.which(mod),
-        is_list(path),
-        {:ok, {^mod, [imports: imports]}} <- [:beam_lib.chunks(path, [:imports])],
+        {:ok, {^mod, [imports: imports]}} <- [:beam_lib.chunks(beam(app, mod), [:imports])],
         do: {app, mod, imports}
   end
 
+  # The module's file in its application. `:code.which/1` names no file for a module that
+  # `mix test --cover` has instrumented, so a census over it would skip Trinity's own modules.
+  defp beam(app, mod), do: app |> Application.app_dir("ebin/#{mod}.beam") |> String.to_charlist()
+
   # The atom table and the literal table of a module's BEAM file, where a `versions: [...]` list
   # lives; documentation chunks are left out, so a mention in a docstring does not count.
-  defp code_names(mod) do
-    {:ok, _, chunks} = mod |> :code.which() |> :beam_lib.all_chunks()
+  defp code_names(app, mod) do
+    {:ok, _, chunks} = app |> beam(mod) |> :beam_lib.all_chunks()
 
     literals =
       for {~c"LitT", <<size::32, data::binary>>} <- chunks,
