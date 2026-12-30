@@ -49,12 +49,12 @@ defmodule IronbankSubmissionTest do
         plant(
           :dockerfile,
           "FROM ${BASE_REGISTRY}/${BASE_IMAGE}:${BASE_TAG} AS runtime-base",
-          "FROM registry.access.redhat.com/ubi9/ubi-micro:9.8 AS runtime-base"
+          "FROM registry.access.redhat.com/ubi9/ubi-micro:9.9 AS runtime-base"
         )
 
       assert_only(
         tree,
-        ~r/^AC2: .*FROM registry\.access\.redhat\.com\/ubi9\/ubi-micro:9\.8 does not take its registry/
+        ~r/^AC2: .*FROM registry\.access\.redhat\.com\/ubi9\/ubi-micro:9\.9 does not take its registry/
       )
     end
 
@@ -62,14 +62,14 @@ defmodule IronbankSubmissionTest do
       tree =
         plant(
           :bases_env,
-          "BASE_TAG=9.8@sha256:932aec77f5b86a5dba854a18b14a38725b296967e7dc9c7a1f4d7f0bf82e1ce5",
-          "BASE_TAG=9.8"
+          "BASE_TAG=9.9@sha256:f9040e09c09956e5088ccecfd1fcffc0b10c30c87eef3c4e0e41bffb3c13c558",
+          "BASE_TAG=9.9"
         )
 
       [_ | _] =
         assert_only(
           tree,
-          ~r/^AC2: .*resolves FROM to registry\.access\.redhat\.com\/ubi9\/ubi-micro:9\.8, which is not pinned by digest/
+          ~r/^AC2: .*resolves FROM to registry\.access\.redhat\.com\/ubi9\/ubi-micro:9\.9, which is not pinned by digest/
         )
     end
 
@@ -255,7 +255,7 @@ defmodule IronbankSubmissionTest do
       tree =
         Map.update!(@tree, :manifest, fn m ->
           m
-          |> Map.put("tags", ["latest", "0.1.0"])
+          |> Map.put("tags", ["latest", "0.1.1"])
           |> put_in(["args", "BASE_REGISTRY"], "registry1.dso.mil")
           |> update_in(["labels"], &Map.delete(&1, "org.opencontainers.image.vendor"))
         end)
@@ -270,7 +270,7 @@ defmodule IronbankSubmissionTest do
     test "a manifest version that disagrees with mix.exs is refused" do
       tree = %{@tree | version: "9.9.9"}
       found = violations(tree)
-      assert "AC6a: the first manifest tag 0.1.0 is not mix.exs's version 9.9.9" in found
+      assert "AC6a: the first manifest tag 0.1.1 is not mix.exs's version 9.9.9" in found
 
       assert "AC6a: label org.opencontainers.image.version is not mix.exs's version 9.9.9" in found
     end
@@ -279,12 +279,12 @@ defmodule IronbankSubmissionTest do
       tree = %{
         @tree
         | container_tool_versions:
-            String.replace(@tree.container_tool_versions, "erlang 28.5.0.8", "erlang 28.5.0.9")
+            String.replace(@tree.container_tool_versions, "erlang 28.5.0.11", "erlang 28.5.0.12")
       }
 
       assert_only(
         tree,
-        ~r/^AC6a: no resource otp_src_28\.5\.0\.9\.tar\.gz, the OTP 28\.5\.0\.9 that ci\/container\.tool-versions names/
+        ~r/^AC6a: no resource otp_src_28\.5\.0\.12\.tar\.gz, the OTP 28\.5\.0\.12 that ci\/container\.tool-versions names/
       )
     end
 
@@ -306,19 +306,19 @@ defmodule IronbankSubmissionTest do
             String.replace(@tree.tool_versions, "erlang 28.5.0.6", "erlang 27.3.4.18")
       }
 
-      assert_only(tree, ~r/^ADR-0014: the container's OTP 28\.5\.0\.8 .* are different majors/)
+      assert_only(tree, ~r/^ADR-0014: the container's OTP 28\.5\.0\.11 .* are different majors/)
     end
 
     test "a container OTP older than the desktop's is refused" do
       tree = %{
         @tree
         | tool_versions:
-            String.replace(@tree.tool_versions, "erlang 28.5.0.6", "erlang 28.5.0.10")
+            String.replace(@tree.tool_versions, "erlang 28.5.0.6", "erlang 28.5.0.12")
       }
 
       assert_only(
         tree,
-        ~r/^ADR-0014: the container's OTP 28\.5\.0\.8 .* is older than the desktop's 28\.5\.0\.10/
+        ~r/^ADR-0014: the container's OTP 28\.5\.0\.11 .* is older than the desktop's 28\.5\.0\.12/
       )
     end
 

@@ -11,7 +11,7 @@ defmodule Trinity.TLS do
   workaround is `{versions, ['tlsv1.2']}`, and it says no configuration keeps TLS 1.3 and
   mitigates the issue. The fix is in OTP 28.5.0.7. The container images build OTP from source
   (28.5.0.8 since slice 141); the desktop runs the ERTS Burrito downloads, which did not exist for 28.5.0.7 on Linux
-  or macOS when this was written, so the desktop runs 28.5.0.6 with this clamp.
+  or macOS when this was written, so the desktop's runtime is 28.5.0.6 and nodes on it are clamped.
 
   ## The decision is the running runtime's
 
@@ -19,8 +19,8 @@ defmodule Trinity.TLS do
   and the one fact every runtime carries: an assembled release has no `OTP_VERSION` file
   (slice 130 NOTES, D-130-11). On OTP 28 the fix is `ssl` 11.6.0.6 (`otp_versions.table`,
   OTP-28.5.0.7). On a major this module has no fixed version for, it clamps. So the container on
-  28.5.0.8 keeps TLS 1.3, the desktop on 28.5.0.6 clamps, and the clamp lifts itself when the
-  desktop's pin moves.
+  28.5.0.8 keeps TLS 1.3 and a node on 28.5.0.6 clamps. The packaged desktop release carries a
+  newer `ssl` than its runtime's (`Trinity.OtpOverlay`), so it does not clamp.
 
   ## Three layers, because one is not enough
 
@@ -148,6 +148,95 @@ defmodule Trinity.TLS do
       finch: nil,
       connect_options: [transport_opts: Keyword.merge(transport_opts, transport_opts())]
     ]
+  end
+
+  @doc """
+  Whether this runtime carries what the desktop release must: `ssl` and `public_key` at the
+  versions `Trinity.OtpOverlay` ships, and a TLS 1.2 client that refuses a server sending no
+  certificate (CVE-2026-124286). The second is asked of the running `ssl`, not of its version.
+  """
+  @spec release_check() :: {:ok, String.t()} | {:error, term()}
+  def release_check do
+    loaded =
+      for {app, floor} <- Trinity.OtpOverlay.targets() do
+        _ = Application.load(app)
+        {app, to_string(Application.spec(app, :vsn)), floor}
+      end
+
+    old = for {app, vsn, floor} <- loaded, not Trinity.OtpOverlay.at_least?(vsn, floor), do: app
+
+    with [] <- old,
+         :ok <- refuses_certificateless_server() do
+      {:ok, Enum.map_join(loaded, ",", fn {app, vsn, _} -> "#{app}-#{vsn}" end)}
+    else
+      {:error, reason} -> {:error, reason}
+      apps -> {:error, {:outdated, for({app, vsn, _} <- loaded, app in apps, do: {app, vsn})}}
+    end
+  end
+
+  @doc """
+  Connects `ssl` to a loopback listener that answers with a ServerHello, an unsigned
+  ServerKeyExchange and ServerHelloDone, and no Certificate. A client that is right sends an
+  alert; an affected one sends its key exchange. No keys are held and nothing leaves the host.
+  """
+  @spec refuses_certificateless_server() :: :ok | {:error, term()}
+  def refuses_certificateless_server do
+    {:ok, _} = Application.ensure_all_started(:ssl)
+    {:ok, listener} = :gen_tcp.listen(0, [:binary, active: false, ip: {127, 0, 0, 1}])
+    {:ok, port} = :inet.port(listener)
+
+    client =
+      Task.async(fn ->
+        opts = [
+          verify: :verify_peer,
+          cacerts: [],
+          server_name_indication: ~c"test.invalid",
+          versions: @clamp,
+          log_level: :none
+        ]
+
+        :ssl.connect({127, 0, 0, 1}, port, opts, 3_000)
+      end)
+
+    try do
+      answer_without_certificate(listener, client)
+    after
+      :gen_tcp.close(listener)
+      Task.shutdown(client, :brutal_kill)
+    end
+  end
+
+  # Handshake record types: 2 ServerHello, 12 ServerKeyExchange, 14 ServerHelloDone. Record
+  # types back: 21 alert, 22 handshake.
+  defp answer_without_certificate(listener, client) do
+    with {:ok, socket} <- :gen_tcp.accept(listener, 3_000),
+         {:ok, <<22, _::16, length::16>>} <- :gen_tcp.recv(socket, 5, 3_000),
+         {:ok, _client_hello} <- :gen_tcp.recv(socket, length, 3_000),
+         :ok <- :gen_tcp.send(socket, certificateless_flight()),
+         {:ok, <<type, _::32>>} <- :gen_tcp.recv(socket, 5, 3_000) do
+      :gen_tcp.close(socket)
+
+      case {type, Task.await(client)} do
+        {21, {:error, _}} -> :ok
+        {type, _} -> {:error, {:certificateless_server_accepted, type}}
+      end
+    else
+      other -> {:error, {:probe_did_not_run, other}}
+    end
+  end
+
+  defp certificateless_flight do
+    {point, _} = :crypto.generate_key(:ecdh, :secp256r1)
+    message = fn type, body -> <<type, byte_size(body)::24, body::binary>> end
+    # ECDHE-RSA-AES128-GCM-SHA256, with the renegotiation_info extension.
+    hello = <<3, 3, :crypto.strong_rand_bytes(32)::binary, 0, 0xC0, 0x2F, 0, 5::16>>
+
+    flight =
+      message.(2, hello <> <<0xFF01::16, 1::16, 0>>) <>
+        message.(12, <<3, 23::16, byte_size(point), point::binary>>) <>
+        message.(14, "")
+
+    <<22, 3, 3, byte_size(flight)::16, flight::binary>>
   end
 
   @doc "Logs, once at boot, which way the decision went and why."

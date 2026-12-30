@@ -18,9 +18,30 @@ evidence for each increment is retained by the maintainers and summarised here.
 
 ## Unreleased
 
+- The headless image is built on Red Hat UBI 9.9, both bases pinned by digest. On a 9.8 base the
+  packages installed at build time are 9.9 ones, so the base's own product certificate differed from
+  the image's and `mix trinity.image.inspect` refused it.
+- The FIPS leg's image is built on UBI 9.9, with the same OpenSSL FIPS provider package and module
+  as before. Red Hat's page lists that release under CMVP certificate #5573, formerly #4857.
+- Security: `web_fetch` judges addresses by range for IPv4 and IPv6, resolves names before deciding
+  whether they are public, connects to the address it judged, and judges every redirect, including
+  against the regulated egress list. A name ending `.internal` or `.localdomain` now asks, listed for
+  egress or not. A URL that redirects to a non-public host is refused; fetch that address directly to
+  be asked for approval.
+- The desktop release carries Erlang/OTP's patched `ssl` 11.6.0.10 and `public_key` 1.20.3.8 in
+  place of those of the runtime it is built on, so its TLS clients refuse a server that sends no
+  certificate (CVE-2026-124286) and are no longer held to TLS 1.2. Built from the pinned
+  OTP-28.5.0.11 source archive at release time (ADR-0014).
+- The application version is 0.1.1. Burrito does not unpack over an install with the same
+  version, so a machine that ran a 0.1.0 build would otherwise have kept the old libraries. The
+  new version removes the 0.1.0 folder when it first starts; data and settings are kept. Quit
+  0.1.0 before starting it: while the old one runs, the new one does not start.
 - Repository restructured for public review: internal planning material moved out of the published
   tree, engineering rules consolidated into `docs/03-conventions.md`, and this changelog added as
   the public record of delivered work.
+- The container images build Erlang/OTP 28.5.0.11 (from 28.5.0.8). The headless release's boot
+  floor stays 28.5.0.8.
+- `mix trinity.image.inspect` reads compressed layers, which Docker 29's `docker save` hands over.
 
 ### `slice/137`: Trinity refuses a runtime it should not trust
 

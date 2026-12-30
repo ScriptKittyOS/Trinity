@@ -61,15 +61,23 @@ defmodule Trinity.Versions do
       lock: nil,
       from: {:file, ".tool-versions", "erlang 28.5.0.6"},
       note:
-        "The desktop build and the gate. Pinned to the newest OTP whose ERTS Burrito 1.6.0 can fetch for all three targets (macOS universal, Linux x86_64, Windows), measured by probing Burrito's artifact sources, not read from a README (ADR-0005). Was 28.5.0.5 from Slice 000. 28.5.0.6 since 2026-10-08 (owner decision D2, ADR-0014): 200 on all three; 28.5.0.7, which fixes CVE-2026-89422, is 404 on Burrito's CDN for Linux and macOS, so this runtime carries that CVE and `Trinity.TLS` holds every outbound TLS client to TLS 1.2 while it runs. `.github/workflows/otp-canary.yml` probes the CDN daily and opens the pull request that moves this pin to the container's. ⚠️ Windows tracks OTP releases immediately while the other two lag a third-party CDN's build queue."
+        "The desktop build and the gate. Pinned to the newest OTP whose ERTS Burrito 1.6.0 can fetch for all three targets (macOS universal, Linux x86_64, Windows), measured by probing Burrito's artifact sources, not read from a README (ADR-0005). Was 28.5.0.5 from Slice 000. 28.5.0.6 since 2026-10-08 (owner decision D2, ADR-0014): 200 on all three; 28.5.0.7, which fixes CVE-2026-89422, is 404 on Burrito's CDN for Linux and macOS, so this runtime carries that CVE and `Trinity.TLS` holds every outbound TLS client to TLS 1.2 while it runs. `.github/workflows/otp-canary.yml` probes the CDN daily and opens the pull request that moves this pin to the container's. The packaged desktop release replaces this runtime's `ssl` and `public_key` (the row below the container's), so it does not clamp. ⚠️ Windows tracks OTP releases immediately while the other two lag a third-party CDN's build queue."
     },
     %{
       name: "Erlang/OTP (container images)",
-      pin: "**28.5.0.8**",
+      pin: "**28.5.0.11**",
       lock: nil,
-      from: {:file, "ci/container.tool-versions", "erlang 28.5.0.8"},
+      from: {:file, "ci/container.tool-versions", "erlang 28.5.0.11"},
       note:
-        "Added 2026-10-08 (owner decision D2, ADR-0014): the OTP the hardened headless image (`ci/ironbank/`) and the FIPS leg's image (`ci/fips/Containerfile`) build from source, so it does not wait for Burrito. Moved from 28.5.0.7 to 28.5.0.8 on 2026-10-20 (slice 141), the headless release's floor (`Trinity.Toolchain`): 28.5.0.8 (released 2026-10-14) fixes CVE-2026-94200 and CVE-2026-105236 (ssl), CVE-2026-42789 (public_key) and CVE-2026-48856 (inets). The source archive's SHA-256, `8a696e15bcbe5d57197b1f4c03c92d415f9fd9af70f9222a05911c8a5463cba6`, was read from the release's SHA256.txt and its asset digest and matched a download. `mix trinity.ironbank.lint` holds the manifest to this file, and this pin to the desktop's major and to no older than it."
+        "Added 2026-10-08 (owner decision D2, ADR-0014): the OTP the hardened headless image (`ci/ironbank/`) and the FIPS leg's image (`ci/fips/Containerfile`) build from source, so it does not wait for Burrito. Moved from 28.5.0.7 to 28.5.0.8 on 2026-10-20 (slice 141), the headless release's floor (`Trinity.Toolchain`): 28.5.0.8 (released 2026-10-14) fixes CVE-2026-94200 and CVE-2026-105236 (ssl), CVE-2026-42789 (public_key) and CVE-2026-48856 (inets). Moved to 28.5.0.11 on 2026-12-29, ahead of the headless release's floor, which stays 28.5.0.8: the releases from 28.5.0.9 to 28.5.0.11 fix, among others, CVE-2026-124286 and CVE-2026-123639 (ssl), and CVE-2026-128875 and CVE-2026-133565 (erts). The source archive's SHA-256, `8a16d1cc815be6c3ae327cfafb56bc84b309334867df2cf477e6778dd215d717`, was read from the release's SHA256.txt and its asset digest and matched a download. `mix trinity.ironbank.lint` holds the manifest to this file, and this pin to the desktop's major and to no older than it."
+    },
+    %{
+      name: "Erlang/OTP (desktop ssl and public_key)",
+      pin: "**OTP-28.5.0.11**",
+      lock: nil,
+      from: {:file, "lib/trinity/otp_overlay.ex", ~s(@release "28.5.0.11")},
+      note:
+        "The source archive the desktop release's `ssl` 11.6.0.10 and `public_key` 1.20.3.8 are compiled from (ADR-0014, `Trinity.OtpOverlay`), because Burrito has no runtime that carries them. SHA-256 `8a16d1cc815be6c3ae327cfafb56bc84b309334867df2cf477e6778dd215d717`, read from the release's SHA256.txt and matched against a download. Not used once `.tool-versions` names an OTP with these versions or newer."
     },
     %{
       name: "Elixir",
@@ -89,11 +97,11 @@ defmodule Trinity.Versions do
     },
     %{
       name: "Rust",
-      pin: "**1.92.0**",
+      pin: "**1.95.0**",
       lock: nil,
-      from: {:file, "rust-toolchain.toml", "1.92.0"},
+      from: {:file, "rust-toolchain.toml", "1.95.0"},
       note:
-        "Measured at Slice 001 line 3: `rustc --version` reports 1.92.0 (ded5c06cf 2025-12-08), exit 0. Pinned in `rust-toolchain.toml`, **not** `.tool-versions`: `asdf` here has no rust plugin and silently ignores a rust line, whereas `rustup show active-toolchain` reports this file as an override. See NOTES.md deviation D1. Corrected 2026-09-06: this row previously read `Rust + Tauri CLI | stable | ✅ .tool-versions`, which named a file carrying neither."
+        "Measured at Slice 001 line 3: `rustc --version` reported 1.92.0 (ded5c06cf 2025-12-08), exit 0. Pinned in `rust-toolchain.toml`, **not** `.tool-versions`: `asdf` here has no rust plugin and silently ignores a rust line, whereas `rustup show active-toolchain` reports this file as an override. See NOTES.md deviation D1. Corrected 2026-09-06: this row previously read `Rust + Tauri CLI | stable | ✅ .tool-versions`, which named a file carrying neither. Moved from 1.92.0 on 2026-12-30: `rustc --version` reports 1.95.0 (59807616e 2026-04-14), and `mdex_native` 0.4.1, which the linux package builds from source, refuses anything older."
     },
     %{
       name: "Tauri CLI",
@@ -113,33 +121,33 @@ defmodule Trinity.Versions do
     },
     %{
       name: "FIPS leg base image (UBI9)",
-      pin: "**sha256:9295c5c688f487fa5cf27a734fa55ecd57aeb7dc0904ba537da4f42dfa1d0acb**",
+      pin: "**sha256:2d21cd0f4df65ece0483d3c4469887d09070077ebef20efb9f3da67016718096**",
       lock: nil,
       from:
         {:file, "ci/fips/Containerfile",
-         "registry.access.redhat.com/ubi9/ubi@sha256:9295c5c688f487fa5cf27a734fa55ecd57aeb7dc0904ba537da4f42dfa1d0acb"},
+         "registry.access.redhat.com/ubi9/ubi@sha256:2d21cd0f4df65ece0483d3c4469887d09070077ebef20efb9f3da67016718096"},
       note:
-        "Added at Slice 003: the base of the FIPS build leg's image (docs/fips-leg.md), `registry.access.redhat.com/ubi9/ubi:latest` resolved by digest on 2026-09-20 (Red Hat Enterprise Linux release 9.8, `openssl-libs 3.5.8-1.el9_8`, `openssl-fips-provider-so 3.0.7-11.el9_8`). The image itself is OTP built from source with `--enable-fips` against that OpenSSL (the container pin, `ci/container.tool-versions`: 28.5.0.5 until 2026-10-08, 28.5.0.7 since), plus Elixir 1.20.4; the two archives are pinned by SHA-256 in the Containerfile and the image tag is `scripts/fips_image_tag.sh` over `.tool-versions`, `ci/container.tool-versions` and the Containerfile. The FIPS provider the image runs is what the distribution ships and names; docs/fips-leg.md states what Trinity does and does not claim about it."
+        "Added at Slice 003: the base of the FIPS build leg's image (docs/fips-leg.md), `registry.access.redhat.com/ubi9/ubi:9.9` resolved by digest on 2026-12-30 (Red Hat Enterprise Linux release 9.9, `openssl-libs 3.5.10-1.el9_9`, `openssl-fips-provider-so 3.0.7-11.el9_8`, the same `fips.so` as the 9.8 base of 2026-09-20 to 2026-12-30). The image itself is OTP built from source with `--enable-fips` against that OpenSSL (the container pin, `ci/container.tool-versions`: 28.5.0.5 until 2026-10-08, 28.5.0.7 since), plus Elixir 1.20.4; the two archives are pinned by SHA-256 in the Containerfile and the image tag is `scripts/fips_image_tag.sh` over `.tool-versions`, `ci/container.tool-versions` and the Containerfile. The FIPS provider the image runs is what the distribution ships and names; docs/fips-leg.md states what Trinity does and does not claim about it."
     },
     %{
       name: "Headless image runtime base (UBI9 micro)",
-      pin: "**sha256:932aec77f5b86a5dba854a18b14a38725b296967e7dc9c7a1f4d7f0bf82e1ce5**",
+      pin: "**sha256:f9040e09c09956e5088ccecfd1fcffc0b10c30c87eef3c4e0e41bffb3c13c558**",
       lock: nil,
       from:
         {:file, "ci/headless/bases.env",
-         "BASE_TAG=9.8@sha256:932aec77f5b86a5dba854a18b14a38725b296967e7dc9c7a1f4d7f0bf82e1ce5"},
+         "BASE_TAG=9.9@sha256:f9040e09c09956e5088ccecfd1fcffc0b10c30c87eef3c4e0e41bffb3c13c558"},
       note:
-        "Added at Slice 130: the final stage of the hardened headless image as this project publishes it (`ci/ironbank/Dockerfile`, docs/regulated/headless-image.md), `registry.access.redhat.com/ubi9/ubi-micro` 9.8. The digest is the one Iron Bank's own ubi9-micro image declares as its source, so the published build and an Iron Bank build start from the same bytes. Iron Bank builds the same Dockerfile from its own registry with the tags in `ci/ironbank/hardening_manifest.yaml`."
+        "Added at Slice 130: the final stage of the hardened headless image as this project publishes it (`ci/ironbank/Dockerfile`, docs/regulated/headless-image.md), `registry.access.redhat.com/ubi9/ubi-micro` 9.9, the linux/amd64 manifest, resolved on 2026-12-30 with a Red Hat release-key signature (9.8 from Slice 130 until then). Iron Bank builds the same Dockerfile from its own registry with the tags in `ci/ironbank/hardening_manifest.yaml`."
     },
     %{
       name: "Headless image builder base (UBI9)",
-      pin: "**sha256:c26665a762876d5de27d1ed50e029ab3bc80ef3a3e155824ee7ab43e70055b63**",
+      pin: "**sha256:68cb9b63bd19260a232c95dd24878dbe663b3f813b202701789698c850886cb2**",
       lock: nil,
       from:
         {:file, "ci/headless/bases.env",
-         "BUILDER_TAG=9.8@sha256:c26665a762876d5de27d1ed50e029ab3bc80ef3a3e155824ee7ab43e70055b63"},
+         "BUILDER_TAG=9.9@sha256:68cb9b63bd19260a232c95dd24878dbe663b3f813b202701789698c850886cb2"},
       note:
-        "Added at Slice 130: the builder stages of the hardened headless image (OTP from source, the release, the runtime root filesystem), `registry.access.redhat.com/ubi9` 9.8, the digest Iron Bank's own ubi9 image declares as its source. Nothing from these stages reaches the final image except the release and the root filesystem `dnf --installroot` assembles."
+        "Added at Slice 130: the builder stages of the hardened headless image (OTP from source, the release, the runtime root filesystem), `registry.access.redhat.com/ubi9` 9.9, the linux/amd64 manifest, resolved on 2026-12-30 with a Red Hat release-key signature (9.8 until then). Nothing from these stages reaches the final image except the release and the root filesystem `dnf --installroot` assembles."
     },
     %{
       name: "Image vulnerability scanner (grype)",
@@ -258,10 +266,10 @@ defmodule Trinity.Versions do
     },
     %{
       name: "beam_mcp",
-      pin: "~> 0.10.1",
+      pin: "~> 1.0.2",
       lock: "beam_mcp",
       note:
-        "MCP server core, Apache-2.0, ADR-0007 decision 5 (owner decision 2026-09-08, recorded 2026-09-20). 0.9.0 on hex.pm (2026-09-22): the :server seam on both transports and the core server as a named behaviour, which slice 061's wrapper implements; standing before 1.0.0. Bumped 2026-10-08 to 0.10.1 (2026-09-26), a security patch: `mix hex.audit` refused 0.9.0 for EEF-CVE-2026-88257 (nested schema constraints advertised, not enforced) and EEF-CVE-2026-104634 (JSON booleans and null reached dispatch as strings); 0.10.0 changed copy and CI only, and the pin excludes it. Server side only: the client, MRTR and OAuth are Trinity's, above it. Added at Slice 059, bumped at 061. The earlier candidate list (anubis_mcp, fastest_mcp, gen_mcp) is history."
+        "MCP server core, Apache-2.0, ADR-0007 decision 5 (owner decision 2026-09-08, recorded 2026-09-20). 0.9.0 on hex.pm (2026-09-22): the :server seam on both transports and the core server as a named behaviour, which slice 061's wrapper implements; standing before 1.0.0. Bumped 2026-10-08 to 0.10.1 (2026-09-26), a security patch: `mix hex.audit` refused 0.9.0 for EEF-CVE-2026-88257 (nested schema constraints advertised, not enforced) and EEF-CVE-2026-104634 (JSON booleans and null reached dispatch as strings); 0.10.0 changed copy and CI only, and the pin excluded it. Bumped 2026-12-29 to 1.0.2, a security patch: `mix hex.audit` refused 0.10.1 for EEF-CVE-2026-118892 (HTTP/2 request bodies of 1-byte DATA frames use memory far above the body cap, fixed in 1.0.1) and EEF-CVE-2026-129345 (unbounded size of argument-validation refusals, fixed in 1.0.2). One change a client sees: a tool result written as text is one line of JSON, not indented. Server side only: the client, MRTR and OAuth are Trinity's, above it. Added at Slice 059, bumped at 061. The earlier candidate list (anubis_mcp, fastest_mcp, gen_mcp) is history."
     },
     %{
       name: "jido",

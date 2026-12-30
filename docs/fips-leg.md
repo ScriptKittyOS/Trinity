@@ -12,7 +12,7 @@ name the command that produced them.
 
 | Piece | Where | What it does |
 |---|---|---|
-| `ci/fips/Containerfile` | the image | UBI9 by digest; OTP (the version `ci/container.tool-versions` names, 28.5.0.8; ADR-0014) from the release tarball with `--enable-fips --with-ssl=/usr`; Elixir 1.20.4 from the release zip; both archives checked against SHA-256 digests pinned in the file; Hex 2.5.1 and rebar3 3.25.1 from the archives `ci/ironbank/hardening_manifest.yaml` declares, checked against its SHA-512s (`test/ci_pins_test.exs`), never the newest at build time; git, python3 with PyYAML, gcc and procps for the gate's own steps |
+| `ci/fips/Containerfile` | the image | UBI9 by digest; OTP (the version `ci/container.tool-versions` names, 28.5.0.11; ADR-0014) from the release tarball with `--enable-fips --with-ssl=/usr`; Elixir 1.20.4 from the release zip; both archives checked against SHA-256 digests pinned in the file; Hex 2.5.1 and rebar3 3.25.1 from the archives `ci/ironbank/hardening_manifest.yaml` declares, checked against its SHA-512s (`test/ci_pins_test.exs`), never the newest at build time; git, python3 with PyYAML, gcc and procps for the gate's own steps |
 | `.github/workflows/fips-image.yml` | builds the image | On a change to `.tool-versions` (Elixir), `ci/container.tool-versions` (OTP), the Containerfile or the tag script, and on demand; pushes to `ghcr.io/scriptkittyos/trinity-fips` under the tag below; a tag already published is not rebuilt |
 | `scripts/fips_image_tag.sh` | both workflows | The tag: sixteen hex digits of SHA-256 over `.tool-versions`, `ci/container.tool-versions` and the Containerfile, so the builder and the puller cannot disagree |
 | `.github/workflows/gate.yml`, jobs `fips-tag` and `fips` | the leg | Pulls the image, fetches and compiles dependencies with the mode off, asserts the mode, checks the mode-off listing, then runs `plan_check`, the DCO check and `mix gate`, all in the mode |
@@ -47,12 +47,13 @@ leg, so a leg that failed to enter the mode is red rather than a quiet pass over
 The image's `fips.so` comes from the package `openssl-fips-provider-so-3.0.7-11.el9_8` (`rpm -qf
 /usr/lib64/ossl-modules/fips.so`), whose description reads "a custom build of the OpenSSL FIPS module that has
 been submitted to NIST for certification". `crypto:info/0` on the leg reports `fips_provider_buildinfo` as
-`3.0.7-cda111b5812c30d4`. The distribution's library is `openssl-libs 3.5.8-1.el9_8`; the provider is the 3.0.7
+`3.0.7-cda111b5812c30d4`. The distribution's library is `openssl-libs 3.5.10-1.el9_9`; the provider is the 3.0.7
 module loaded beside it.
 
-Red Hat's page, https://access.redhat.com/compliance/fips, read 2026-09-20, lists for Red Hat Enterprise Linux
-9.8 the module "OpenSSL", version `3.0.7-395c1a240fbfffd8`, CMVP certificate #4857, status "Active". The version
-string the image reports and the version string the page lists differ in their build hash. Trinity does not claim
+Red Hat's page, https://access.redhat.com/compliance/fips, read 2026-12-30, lists for Red Hat Enterprise Linux
+9.9 the module "OpenSSL", version `3.0.7-395c1a240fbfffd8`, package `openssl-fips-provider-3.0.7-6.el9`, CMVP
+certificate #5573 (formerly #4857), status "Active". The image's package is `3.0.7-11.el9_8` and the version
+string it reports differs from the listed one in its build hash. Trinity does not claim
 they are the same binary, and does not claim a validation. What the leg establishes is narrower and exact: the
 gate and the suite run with OTP in FIPS mode against the FIPS provider that this distribution ships and names,
 with the algorithms the mode removes listed below. Whether a deployment's provider is a validated one is that
@@ -124,7 +125,7 @@ owner. No skip tag exists for this: `git grep -n '@tag :skip\|@moduletag :skip' 
 ## Reproducing the image and the leg on a machine
 
 ```
-docker build --build-arg OTP_VERSION=28.5.0.8 --build-arg ELIXIR_VERSION=1.20.4 \
+docker build --build-arg OTP_VERSION=28.5.0.11 --build-arg ELIXIR_VERSION=1.20.4 \
   -t trinity-fips:local -f ci/fips/Containerfile ci/fips
 docker run --rm -v "$PWD:/work" -w /work \
   -e MIX_ENV=test -e TRINITY_DB=sqlite -e TRINITY_FIPS_LEG=1 trinity-fips:local bash -c '

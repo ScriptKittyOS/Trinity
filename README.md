@@ -214,10 +214,11 @@ demonstrate, each tied to the slice that proves it.
 ## Running from source
 
 Requires the pinned toolchain in `.tool-versions` (Erlang 28.5.0.6, Elixir 1.20.4, Zig 0.16.0),
-installed with `asdf install`. The container images build Erlang 28.5.0.8 from source
-(`ci/container.tool-versions`), the floor the headless release refuses to boot below (Slice 141);
+installed with `asdf install`. The container images build Erlang 28.5.0.11 from source
+(`ci/container.tool-versions`), above the floor the headless release refuses to boot below,
+28.5.0.8 (Slice 141);
 the desktop's pin waits for Burrito's builds and, until then, holds every outbound TLS connection
-to TLS 1.2 (`docs/adr/0014-otp-pins-split.md`). A headless node run from source needs 28.5.0.8 too. Rust 1.92.0 is pinned separately in `rust-toolchain.toml` and is
+to TLS 1.2 (`docs/adr/0014-otp-pins-split.md`). A headless node run from source needs 28.5.0.8 or later too. Rust 1.95.0 is pinned separately in `rust-toolchain.toml` and is
 only needed for the desktop shell.
 
 ```

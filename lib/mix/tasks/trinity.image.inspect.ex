@@ -526,7 +526,7 @@ defmodule Mix.Tasks.Trinity.Image.Inspect do
   """
   @spec read_layer(Path.t(), Path.t()) :: layer()
   def read_layer(tar, dir) do
-    {:ok, table} = :erl_tar.table(String.to_charlist(tar), [:verbose])
+    {:ok, table} = :erl_tar.table(String.to_charlist(tar), [:verbose, :compressed])
     File.mkdir_p!(dir)
 
     {out, status} =

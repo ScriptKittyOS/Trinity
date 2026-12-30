@@ -28,8 +28,8 @@ defmodule TrinityWeb.Auth.AccessReceiptsTest do
     scope = Receipts.access_scope()
     # The access chain's writer outlives a test, and the sandbox does not keep its rows; a writer
     # left from another test would continue a chain whose tail was rolled back.
-    Receipts.stop_writer(scope)
-    on_exit(fn -> Receipts.stop_writer(scope) end)
+    Trinity.TestSupport.AccessWriter.stop()
+    on_exit(&Trinity.TestSupport.AccessWriter.stop/0)
     {:ok, scope: scope}
   end
 

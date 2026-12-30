@@ -1,6 +1,6 @@
 [package]
 name = "trinity"
-version = "0.2.0"
+version = "0.1.1"
 default-run = "trinity"
 edition = "2021"
 description = ""

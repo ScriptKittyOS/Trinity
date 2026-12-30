@@ -6,7 +6,7 @@ defmodule Trinity.MixProject do
   def project do
     [
       app: :trinity,
-      version: "0.1.0",
+      version: "0.1.1",
       elixir: "~> 1.20",
       elixirc_paths: elixirc_paths(Mix.env()),
       start_permanent: Mix.env() == :prod,
@@ -44,7 +44,7 @@ defmodule Trinity.MixProject do
   # Prerequisites measured at slice 001 line 3, both outside hex and both pinned:
   #   * Zig **exactly** 0.16.0: burrito 1.6.0 compares for equality, not a range
   #     (deps/burrito/lib/burrito.ex `@zig_version_expected`). Pinned in `.tool-versions`.
-  #   * Rust 1.92.0 for the Tauri shell. Pinned in `rust-toolchain.toml`, not `.tool-versions`
+  #   * Rust 1.95.0 for the Tauri shell and mdex's NIF. Pinned in `rust-toolchain.toml`, not `.tool-versions`
   #     (see NOTES.md deviation D1).
   defp releases do
     [
@@ -58,7 +58,9 @@ defmodule Trinity.MixProject do
         applications: exla_release_applications()
       ],
       desktop: [
-        steps: [:assemble, &Burrito.wrap/1],
+        # ADR-0014: the desktop's OTP has no Burrito runtime past 28.5.0.6, so the release
+        # carries patched ssl and public_key applications (Trinity.OtpOverlay).
+        steps: [&Trinity.OtpOverlay.step/1, :assemble, &Burrito.wrap/1],
         # Slice 032: exla in the release, loaded and not started (see `exla_deps/0`); on a
         # Windows host it is not declared at all. Slice 133: not in the Linux bundle either
         # (`desktop_release_applications/1`).
@@ -68,7 +70,8 @@ defmodule Trinity.MixProject do
             linux_x86_64: [os: :linux, cpu: :x86_64],
             macos_aarch64: [os: :darwin, cpu: :aarch64],
             windows_x86_64: [os: :windows, cpu: :x86_64]
-          ]
+          ],
+          extra_steps: [patch: [post: [Trinity.OtpOverlay]]]
         ]
       ]
     ]
@@ -185,7 +188,7 @@ defmodule Trinity.MixProject do
         {:file_system, "~> 1.1"},
         # Slice 059: the MCP server core (ADR-0007 decision 5), reached only through the
         # Trinity.MCP boundary; the slice measures its gap, 060 and 061 build on it.
-        {:beam_mcp, "~> 0.10.1"},
+        {:beam_mcp, "~> 1.0.2"},
         # Slice 050: durable scheduled work. Oban's Lite engine on SQLite, the Basic engine on
         # Postgres; Oban Web is the dashboard, Apache-2.0 on hex since its 2.12 line.
         {:oban, "~> 2.24"},
