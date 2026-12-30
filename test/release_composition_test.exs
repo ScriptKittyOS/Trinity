@@ -27,5 +27,14 @@ defmodule ReleaseCompositionTest do
     end
   end
 
+  # ADR-0014: the desktop's runtime has no patched ssl or public_key, so the release builds its
+  # own before it is assembled. What the built binary loads is `TRINITY_SMOKE_TLS`'s to say.
+  test "the desktop release replaces ssl and public_key before it is assembled" do
+    steps = Trinity.MixProject.project()[:releases][:desktop][:steps]
+
+    assert [first, :assemble | _] = steps
+    assert inspect(first) == "&Trinity.OtpOverlay.step/1"
+  end
+
   defp headless, do: Trinity.MixProject.project()[:releases][:headless][:applications]
 end
