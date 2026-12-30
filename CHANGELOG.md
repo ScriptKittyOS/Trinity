@@ -18,6 +18,11 @@ evidence for each increment is retained by the maintainers and summarised here.
 
 ## Unreleased
 
+- Security: `web_fetch` judges addresses by range for IPv4 and IPv6, resolves names before deciding
+  whether they are public, connects to the address it judged, and judges every redirect, including
+  against the regulated egress list. A name ending `.internal` or `.localdomain` now asks, listed for
+  egress or not. A URL that redirects to a non-public host is refused; fetch that address directly to
+  be asked for approval.
 - Repository restructured for public review: internal planning material moved out of the published
   tree, engineering rules consolidated into `docs/03-conventions.md`, and this changelog added as
   the public record of delivered work.
