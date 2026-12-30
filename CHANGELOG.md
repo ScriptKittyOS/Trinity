@@ -26,6 +26,9 @@ evidence for each increment is retained by the maintainers and summarised here.
 - Repository restructured for public review: internal planning material moved out of the published
   tree, engineering rules consolidated into `docs/03-conventions.md`, and this changelog added as
   the public record of delivered work.
+- The container images build Erlang/OTP 28.5.0.11 (from 28.5.0.8). The headless release's boot
+  floor stays 28.5.0.8.
+- `mix trinity.image.inspect` reads compressed layers, which Docker 29's `docker save` hands over.
 
 ### `slice/137`: Trinity refuses a runtime it should not trust
 

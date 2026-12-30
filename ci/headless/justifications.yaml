@@ -21,6 +21,9 @@
 # include no pcre2_jit_*.c and no pcre2_dfa_match.c (`tar -tzf otp_src_28.5.0.7.tar.gz`). On
 # 2026-10-20 `erts/emulator/pcre/` in otp_src_28.5.0.8.tar.gz was compared with 28.5.0.7's
 # (`diff -r` over both extracted directories): the same files, byte for byte, so the facts hold.
+# The images moved to 28.5.0.11 on 2026-12-29, whose ERTS carries PCRE2 10.48 (`pcre2.h`), not
+# 10.47: `erts/emulator/pcre/` in otp_src_28.5.0.11.tar.gz differs in content, has the same 38 file
+# names, and still has no pcre2_jit_*.c and no pcre2_dfa_match.c.
 ---
 justifications:
   # Retired 2026-10-19, from the scan of run 39257269071 (grype database built 2026-10-19T06:39Z):
