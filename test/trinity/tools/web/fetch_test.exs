@@ -252,7 +252,11 @@ defmodule Trinity.Tools.Web.FetchTest do
         assert conn_opts[:transport_opts][key] == value
       end
 
-      assert Finch.find_pool(Trinity.TLS.Finch, pool) == :error, "no pool is left behind"
+      # The registry can still name a pool in the moment after it stopped; what matters is that it did.
+      case Finch.find_pool(Trinity.TLS.Finch, pool) do
+        :error -> :ok
+        {:ok, pid} -> refute Process.alive?(pid), "no pool is left behind"
+      end
     end
 
     test "a name that resolves to a private address is refused when nothing approved it", %{
