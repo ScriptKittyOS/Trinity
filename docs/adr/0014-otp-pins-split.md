@@ -200,4 +200,6 @@ checks that. The pins and the container images are unchanged; the headless relea
 - Burrito unpacks into a folder named for the release, the ERTS version and the application version,
   and does not unpack over an existing one. A machine that ran an earlier build with the same
   three keeps its old libraries until the application version is raised or the folder removed.
+  The application version is therefore 0.1.1: a build of 0.1.0 and this one unpack into
+  different folders, and Burrito removes the folders of lower versions when the new one starts.
 

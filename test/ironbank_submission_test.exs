@@ -255,7 +255,7 @@ defmodule IronbankSubmissionTest do
       tree =
         Map.update!(@tree, :manifest, fn m ->
           m
-          |> Map.put("tags", ["latest", "0.1.0"])
+          |> Map.put("tags", ["latest", "0.1.1"])
           |> put_in(["args", "BASE_REGISTRY"], "registry1.dso.mil")
           |> update_in(["labels"], &Map.delete(&1, "org.opencontainers.image.vendor"))
         end)
@@ -270,7 +270,7 @@ defmodule IronbankSubmissionTest do
     test "a manifest version that disagrees with mix.exs is refused" do
       tree = %{@tree | version: "9.9.9"}
       found = violations(tree)
-      assert "AC6a: the first manifest tag 0.1.0 is not mix.exs's version 9.9.9" in found
+      assert "AC6a: the first manifest tag 0.1.1 is not mix.exs's version 9.9.9" in found
 
       assert "AC6a: label org.opencontainers.image.version is not mix.exs's version 9.9.9" in found
     end

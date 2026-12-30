@@ -27,6 +27,10 @@ evidence for each increment is retained by the maintainers and summarised here.
   place of those of the runtime it is built on, so its TLS clients refuse a server that sends no
   certificate (CVE-2026-124286) and are no longer held to TLS 1.2. Built from the pinned
   OTP-28.5.0.11 source archive at release time (ADR-0014).
+- The application version is 0.1.1. Burrito does not unpack over an install with the same
+  version, so a machine that ran a 0.1.0 build would otherwise have kept the old libraries. The
+  new version removes the 0.1.0 folder when it first starts; data and settings are kept. Quit
+  0.1.0 before starting it: while the old one runs, the new one does not start.
 - Repository restructured for public review: internal planning material moved out of the published
   tree, engineering rules consolidated into `docs/03-conventions.md`, and this changelog added as
   the public record of delivered work.

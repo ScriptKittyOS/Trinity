@@ -18,7 +18,7 @@ name: "opensource/scriptkittyos/trinity-headless"
 
 # The most specific tag first. It is the `version` in mix.exs, which the lint test checks.
 tags:
-  - "0.1.0"
+  - "0.1.1"
   - "latest"
 
 # Build arguments. `BASE_REGISTRY` is the pipeline's and may not appear here. The runtime base is
@@ -37,7 +37,7 @@ labels:
   org.opencontainers.image.licenses: "Apache-2.0"
   org.opencontainers.image.url: "https://github.com/ScriptKittyOS/Trinity"
   org.opencontainers.image.vendor: "Sudo Apt Holdings LLC"
-  org.opencontainers.image.version: "0.1.0"
+  org.opencontainers.image.version: "0.1.1"
   mil.dso.ironbank.image.keywords: "ai,agent,mcp,elixir,erlang"
   mil.dso.ironbank.image.type: "opensource"
   mil.dso.ironbank.product.name: "Trinity"

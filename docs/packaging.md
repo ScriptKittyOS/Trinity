@@ -287,6 +287,12 @@ so a local run of a new binary at the same version runs the old code until that 
 Burrito wrapper starts `erlexec` directly, so `RELEASE_NAME` is unset in the packaged app (the migrator no
 longer keys on it).
 
+The same holds for an upgrade on a user's machine, so a build that changes what it ships takes a new
+application version. On its first start 0.1.1 unpacks into its own folder and Burrito deletes the folders of
+lower versions, 0.1.0's among them (measured on Linux x86_64). It does not remove a higher one, so running an
+old binary again unpacks the old version beside the new. The data directory is under neither folder, so both
+versions open the same one, and only one can hold it: quit the old version before starting the new.
+
 ## FIPS mode (slice 003)
 
 The desktop bundle above does not run in FIPS mode: its ERTS is Burrito's prebuilt one, and whether Burrito can

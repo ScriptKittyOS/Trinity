@@ -70,7 +70,7 @@ spec:
         seccompProfile: {type: RuntimeDefault}
       containers:
         - name: trinity
-          image: registry1.dso.mil/ironbank/opensource/scriptkittyos/trinity-headless:0.1.0
+          image: registry1.dso.mil/ironbank/opensource/scriptkittyos/trinity-headless:0.1.1
           ports:
             - containerPort: 4000
           env:
