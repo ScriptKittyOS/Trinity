@@ -18,9 +18,9 @@
 
 ARG BASE_REGISTRY=registry1.dso.mil/ironbank
 ARG BASE_IMAGE=redhat/ubi/ubi9-micro
-ARG BASE_TAG=9.8
+ARG BASE_TAG=9.9
 ARG BUILDER_IMAGE=redhat/ubi/ubi9
-ARG BUILDER_TAG=9.8
+ARG BUILDER_TAG=9.9
 
 # The runtime base, named once so the root filesystem stage below can start from its contents.
 FROM ${BASE_REGISTRY}/${BASE_IMAGE}:${BASE_TAG} AS runtime-base

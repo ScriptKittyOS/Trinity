@@ -18,6 +18,9 @@ evidence for each increment is retained by the maintainers and summarised here.
 
 ## Unreleased
 
+- The headless image is built on Red Hat UBI 9.9, both bases pinned by digest. On a 9.8 base the
+  packages installed at build time are 9.9 ones, so the base's own product certificate differed from
+  the image's and `mix trinity.image.inspect` refused it.
 - Security: `web_fetch` judges addresses by range for IPv4 and IPv6, resolves names before deciding
   whether they are public, connects to the address it judged, and judges every redirect, including
   against the regulated egress list. A name ending `.internal` or `.localdomain` now asks, listed for

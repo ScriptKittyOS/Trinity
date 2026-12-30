@@ -49,12 +49,12 @@ defmodule IronbankSubmissionTest do
         plant(
           :dockerfile,
           "FROM ${BASE_REGISTRY}/${BASE_IMAGE}:${BASE_TAG} AS runtime-base",
-          "FROM registry.access.redhat.com/ubi9/ubi-micro:9.8 AS runtime-base"
+          "FROM registry.access.redhat.com/ubi9/ubi-micro:9.9 AS runtime-base"
         )
 
       assert_only(
         tree,
-        ~r/^AC2: .*FROM registry\.access\.redhat\.com\/ubi9\/ubi-micro:9\.8 does not take its registry/
+        ~r/^AC2: .*FROM registry\.access\.redhat\.com\/ubi9\/ubi-micro:9\.9 does not take its registry/
       )
     end
 
@@ -62,14 +62,14 @@ defmodule IronbankSubmissionTest do
       tree =
         plant(
           :bases_env,
-          "BASE_TAG=9.8@sha256:932aec77f5b86a5dba854a18b14a38725b296967e7dc9c7a1f4d7f0bf82e1ce5",
-          "BASE_TAG=9.8"
+          "BASE_TAG=9.9@sha256:f9040e09c09956e5088ccecfd1fcffc0b10c30c87eef3c4e0e41bffb3c13c558",
+          "BASE_TAG=9.9"
         )
 
       [_ | _] =
         assert_only(
           tree,
-          ~r/^AC2: .*resolves FROM to registry\.access\.redhat\.com\/ubi9\/ubi-micro:9\.8, which is not pinned by digest/
+          ~r/^AC2: .*resolves FROM to registry\.access\.redhat\.com\/ubi9\/ubi-micro:9\.9, which is not pinned by digest/
         )
     end
 

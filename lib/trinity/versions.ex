@@ -131,23 +131,23 @@ defmodule Trinity.Versions do
     },
     %{
       name: "Headless image runtime base (UBI9 micro)",
-      pin: "**sha256:932aec77f5b86a5dba854a18b14a38725b296967e7dc9c7a1f4d7f0bf82e1ce5**",
+      pin: "**sha256:f9040e09c09956e5088ccecfd1fcffc0b10c30c87eef3c4e0e41bffb3c13c558**",
       lock: nil,
       from:
         {:file, "ci/headless/bases.env",
-         "BASE_TAG=9.8@sha256:932aec77f5b86a5dba854a18b14a38725b296967e7dc9c7a1f4d7f0bf82e1ce5"},
+         "BASE_TAG=9.9@sha256:f9040e09c09956e5088ccecfd1fcffc0b10c30c87eef3c4e0e41bffb3c13c558"},
       note:
-        "Added at Slice 130: the final stage of the hardened headless image as this project publishes it (`ci/ironbank/Dockerfile`, docs/regulated/headless-image.md), `registry.access.redhat.com/ubi9/ubi-micro` 9.8. The digest is the one Iron Bank's own ubi9-micro image declares as its source, so the published build and an Iron Bank build start from the same bytes. Iron Bank builds the same Dockerfile from its own registry with the tags in `ci/ironbank/hardening_manifest.yaml`."
+        "Added at Slice 130: the final stage of the hardened headless image as this project publishes it (`ci/ironbank/Dockerfile`, docs/regulated/headless-image.md), `registry.access.redhat.com/ubi9/ubi-micro` 9.9, the linux/amd64 manifest, resolved on 2026-12-30 with a Red Hat release-key signature (9.8 from Slice 130 until then). Iron Bank builds the same Dockerfile from its own registry with the tags in `ci/ironbank/hardening_manifest.yaml`."
     },
     %{
       name: "Headless image builder base (UBI9)",
-      pin: "**sha256:c26665a762876d5de27d1ed50e029ab3bc80ef3a3e155824ee7ab43e70055b63**",
+      pin: "**sha256:68cb9b63bd19260a232c95dd24878dbe663b3f813b202701789698c850886cb2**",
       lock: nil,
       from:
         {:file, "ci/headless/bases.env",
-         "BUILDER_TAG=9.8@sha256:c26665a762876d5de27d1ed50e029ab3bc80ef3a3e155824ee7ab43e70055b63"},
+         "BUILDER_TAG=9.9@sha256:68cb9b63bd19260a232c95dd24878dbe663b3f813b202701789698c850886cb2"},
       note:
-        "Added at Slice 130: the builder stages of the hardened headless image (OTP from source, the release, the runtime root filesystem), `registry.access.redhat.com/ubi9` 9.8, the digest Iron Bank's own ubi9 image declares as its source. Nothing from these stages reaches the final image except the release and the root filesystem `dnf --installroot` assembles."
+        "Added at Slice 130: the builder stages of the hardened headless image (OTP from source, the release, the runtime root filesystem), `registry.access.redhat.com/ubi9` 9.9, the linux/amd64 manifest, resolved on 2026-12-30 with a Red Hat release-key signature (9.8 until then). Nothing from these stages reaches the final image except the release and the root filesystem `dnf --installroot` assembles."
     },
     %{
       name: "Image vulnerability scanner (grype)",

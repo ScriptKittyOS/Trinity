@@ -29,8 +29,8 @@ the known-answer preflight. Which provider such an image loads is that image's t
 | The image this project publishes | `ci/headless/bases.env`: Red Hat's UBI9 and UBI9 micro, **pinned by digest** | `scripts/headless_image.sh` downloads each resource in `ci/ironbank/hardening_manifest.yaml` and checks its digest |
 | An Iron Bank build | Their registry and the tags in `hardening_manifest.yaml`, supplied as `BASE_REGISTRY`, `BASE_IMAGE`, `BASE_TAG`, `BUILDER_IMAGE`, `BUILDER_TAG` | Their pipeline downloads the same resources and checks the same digests |
 
-Both start from the same bytes: the digests in `bases.env` are the ones Iron Bank's own UBI 9.8
-images declare as their sources.
+Both name UBI 9.9. The digests in `bases.env` are Red Hat's own for that release; whether Iron
+Bank's images of 9.9 declare the same sources has not been read.
 
 ```
 scripts/headless_image.sh build trinity-headless:local

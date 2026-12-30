@@ -26,9 +26,9 @@ tags:
 # compilers the build needs and none of which reach the final stage.
 args:
   BASE_IMAGE: "redhat/ubi/ubi9-micro"
-  BASE_TAG: "9.8"
+  BASE_TAG: "9.9"
   BUILDER_IMAGE: "redhat/ubi/ubi9"
-  BUILDER_TAG: "9.8"
+  BUILDER_TAG: "9.9"
 
 # Labels live here, never in the Dockerfile; their lint fails a Dockerfile line starting LABEL.
 labels:
