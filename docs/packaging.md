@@ -19,7 +19,7 @@ covers is the half a command can answer: a single binary that boots, serves and 
 | Erlang/OTP | 28.5.0.6 | `.tool-versions` | The newest OTP whose ERTS Burrito can fetch for every target (`docs/adr/0005-otp-pin-driven-by-packaging.md`). It carries CVE-2026-89422, so every outbound TLS client is held to TLS 1.2 until a daily canary moves the pin to the container images' OTP, 28.5.0.7 (`docs/adr/0014-otp-pins-split.md`). |
 | Elixir | 1.20.4-otp-28 | `.tool-versions` | |
 | Zig | **exactly** 0.16.0 | `.tool-versions` | Burrito 1.6.0 compares for equality, not a range, and exits 1 on anything else. Installed with the asdf zig plugin. |
-| Rust | 1.92.0 | `rust-toolchain.toml` | Only for the Tauri shell. **Not** `.tool-versions`: asdf here has no rust plugin and ignores such a line silently, so it would be a pin that pins nothing. `rustup` honours this file. |
+| Rust | 1.95.0 | `rust-toolchain.toml` | Only for the Tauri shell. **Not** `.tool-versions`: asdf here has no rust plugin and ignores such a line silently, so it would be a pin that pins nothing. `rustup` honours this file. |
 | Tauri CLI | 2.11.4 | nothing in the tree | `ex_tauri` installs it into `_build/_tauri`, which is gitignored. `cargo tauri --version` exits 101 on a fresh machine; the real command is `_build/_tauri/bin/cargo-tauri tauri --version`. |
 | 7z or 7zz | any | none | **Windows target only.** Absent on the build machine, so the Windows target is unbuilt here. See [Targets](#targets). |
 
@@ -83,6 +83,15 @@ fallback; recorded), and `TRINITY_SMOKE_MODEL_CACHE` (the local embedder's cache
 and is writable, created if absent and otherwise only looked at; binding, exit 6). `sqlite_vec`,
 which the slice's criterion also names, is not in the bundle: slice 032 measured it incompatible
 with the pinned `nx` and chose the Elixir scorer, which `TRINITY_SMOKE_VEC` already exercises.
+
+Since the OTP overlay (ADR-0014) one more line follows: `TRINITY_SMOKE_TLS`, `ok:<versions>` when
+`ssl` and `public_key` are the versions the desktop release ships and `ssl` refuses a loopback
+server that sends no certificate, else `failed:<reason>`. Binding in a packaged binary (exit 7).
+
+`mix release desktop` needs the OTP-28.5.0.11 source archive. It downloads it once into
+`_build/<env>/otp_overlay/`; `TRINITY_OTP_SOURCE=/path/to/otp_src_28.5.0.11.tar.gz` names a local
+copy instead. Either is held to the SHA-256 in `Trinity.OtpOverlay`, and the build stops on any
+mismatch.
 
 ## The secrets directory (slice 135)
 
@@ -277,6 +286,12 @@ extracted to `~/.local/share/.burrito/<name>_erts-<v>_<app v>` for as long as th
 so a local run of a new binary at the same version runs the old code until that directory is removed; and the
 Burrito wrapper starts `erlexec` directly, so `RELEASE_NAME` is unset in the packaged app (the migrator no
 longer keys on it).
+
+The same holds for an upgrade on a user's machine, so a build that changes what it ships takes a new
+application version. On its first start 0.1.1 unpacks into its own folder and Burrito deletes the folders of
+lower versions, 0.1.0's among them (measured on Linux x86_64). It does not remove a higher one, so running an
+old binary again unpacks the old version beside the new. The data directory is under neither folder, so both
+versions open the same one, and only one can hold it: quit the old version before starting the new.
 
 ## FIPS mode (slice 003)
 

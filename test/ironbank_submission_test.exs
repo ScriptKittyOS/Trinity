@@ -255,7 +255,7 @@ defmodule IronbankSubmissionTest do
       tree =
         Map.update!(@tree, :manifest, fn m ->
           m
-          |> Map.put("tags", ["latest", "0.1.0"])
+          |> Map.put("tags", ["latest", "0.1.1"])
           |> put_in(["args", "BASE_REGISTRY"], "registry1.dso.mil")
           |> update_in(["labels"], &Map.delete(&1, "org.opencontainers.image.vendor"))
         end)
@@ -270,7 +270,7 @@ defmodule IronbankSubmissionTest do
     test "a manifest version that disagrees with mix.exs is refused" do
       tree = %{@tree | version: "9.9.9"}
       found = violations(tree)
-      assert "AC6a: the first manifest tag 0.1.0 is not mix.exs's version 9.9.9" in found
+      assert "AC6a: the first manifest tag 0.1.1 is not mix.exs's version 9.9.9" in found
 
       assert "AC6a: label org.opencontainers.image.version is not mix.exs's version 9.9.9" in found
     end
@@ -279,12 +279,12 @@ defmodule IronbankSubmissionTest do
       tree = %{
         @tree
         | container_tool_versions:
-            String.replace(@tree.container_tool_versions, "erlang 28.5.0.8", "erlang 28.5.0.9")
+            String.replace(@tree.container_tool_versions, "erlang 28.5.0.11", "erlang 28.5.0.12")
       }
 
       assert_only(
         tree,
-        ~r/^AC6a: no resource otp_src_28\.5\.0\.9\.tar\.gz, the OTP 28\.5\.0\.9 that ci\/container\.tool-versions names/
+        ~r/^AC6a: no resource otp_src_28\.5\.0\.12\.tar\.gz, the OTP 28\.5\.0\.12 that ci\/container\.tool-versions names/
       )
     end
 
@@ -306,19 +306,19 @@ defmodule IronbankSubmissionTest do
             String.replace(@tree.tool_versions, "erlang 28.5.0.6", "erlang 27.3.4.18")
       }
 
-      assert_only(tree, ~r/^ADR-0014: the container's OTP 28\.5\.0\.8 .* are different majors/)
+      assert_only(tree, ~r/^ADR-0014: the container's OTP 28\.5\.0\.11 .* are different majors/)
     end
 
     test "a container OTP older than the desktop's is refused" do
       tree = %{
         @tree
         | tool_versions:
-            String.replace(@tree.tool_versions, "erlang 28.5.0.6", "erlang 28.5.0.10")
+            String.replace(@tree.tool_versions, "erlang 28.5.0.6", "erlang 28.5.0.12")
       }
 
       assert_only(
         tree,
-        ~r/^ADR-0014: the container's OTP 28\.5\.0\.8 .* is older than the desktop's 28\.5\.0\.10/
+        ~r/^ADR-0014: the container's OTP 28\.5\.0\.11 .* is older than the desktop's 28\.5\.0\.12/
       )
     end
 

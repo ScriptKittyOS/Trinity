@@ -144,6 +144,33 @@ defmodule SmokeTest do
       assert_received {:halted, 0}
     end
 
+    # ADR-0014: the patched ssl and public_key are only in a packaged binary, so the line binds
+    # there (exit 7) and nowhere else.
+    test "exits 7 in a packaged binary whose TLS check did not pass, and only there" do
+      me = self()
+      halt = &send(me, {:halted, &1})
+
+      run = fn line ->
+        Smoke.run(fn _ -> :ok end, halt, Smoke.markdown_line(), @rest ++ [line])
+      end
+
+      was = System.get_env("__BURRITO")
+
+      on_exit(fn ->
+        if was, do: System.put_env("__BURRITO", was), else: System.delete_env("__BURRITO")
+      end)
+
+      System.delete_env("__BURRITO")
+      run.("TRINITY_SMOKE_TLS=failed:x")
+      assert_received {:halted, 0}
+
+      System.put_env("__BURRITO", "1")
+      run.("TRINITY_SMOKE_TLS=failed:x")
+      assert_received {:halted, 7}
+      run.("TRINITY_SMOKE_TLS=ok:ssl-11.6.0.10,public_key-1.20.3.8")
+      assert_received {:halted, 0}
+    end
+
     test "AC9: exits 5 when FTS5 is missing and 6 when the model cache does not resolve; a watcher fallback alone still exits 0" do
       me = self()
       [exla, vec, sem | _] = @rest

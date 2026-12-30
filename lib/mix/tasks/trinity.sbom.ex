@@ -25,6 +25,10 @@ defmodule Mix.Tasks.Trinity.Sbom do
   guessed: `BSD 2-Clause` stays `BSD 2-Clause`, recorded as a name rather than asserted as an
   identifier it is not.
 
+  **The OTP applications the desktop release replaces.** It ships newer `ssl` and `public_key`
+  than the runtime that generates this bill (`Trinity.OtpOverlay`, ADR-0014), so their versions
+  are written as shipped.
+
   The gate runs this, so a bill that cannot be generated fails the build rather than being missing
   from a release nobody checked.
   """
@@ -98,8 +102,37 @@ defmodule Mix.Tasks.Trinity.Sbom do
       bom
       |> Map.put("metadata", Map.put(metadata, "properties", properties))
       |> Map.replace_lazy("components", &normalise_licenses(&1, spdx_ids()))
+      |> Map.replace_lazy("components", &Enum.map(&1, fn c -> as_shipped(c) end))
 
     File.write!(output, Jason.encode_to_iodata!(annotated, pretty: true))
+  end
+
+  @doc """
+  A component as the desktop release ships it: an OTP application `Trinity.OtpOverlay` replaces
+  carries the shipped version in `version`, `purl` and `cpe`. Its `bom-ref` is an opaque key that
+  the dependency graph uses, and is kept.
+  """
+  @spec as_shipped(map()) :: map()
+  def as_shipped(%{"group" => "erlang.otp", "name" => name, "version" => old} = component) do
+    shipped = Enum.find(Trinity.OtpOverlay.targets(), fn {app, _} -> to_string(app) == name end)
+
+    case shipped do
+      {_, new} ->
+        if Trinity.OtpOverlay.at_least?(old, new),
+          do: component,
+          else: restate(component, old, new)
+
+      nil ->
+        component
+    end
+  end
+
+  def as_shipped(component), do: component
+
+  defp restate(component, old, new) do
+    Enum.reduce(["purl", "cpe"], %{component | "version" => new}, fn key, acc ->
+      Map.replace_lazy(acc, key, &String.replace(&1, old, new))
+    end)
   end
 
   # An identifier SPDX does not define is not an identifier. It keeps its text and changes field.

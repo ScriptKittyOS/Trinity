@@ -40,6 +40,7 @@ defmodule Trinity.N6.CensusTest do
     "lib/trinity/n6/ec2.ex" => {1, :n6, "the EC2 (P-384) thumbprint"},
     "lib/trinity/n6/digest.ex" => {1, :n6, "SHA-384 over foreign bytes exactly as given"},
     "lib/trinity/archive.ex" => {1, :exact_bytes, "the archive file's bytes"},
+    "lib/trinity/otp_overlay.ex" => {1, :exact_bytes, "the OTP source archive's bytes"},
     "lib/mix/tasks/trinity.image.inspect.ex" => {2, :exact_bytes, "image layer and file bytes"},
     "lib/trinity/skills/parser.ex" => {1, :exact_bytes, "a skill file's bytes"},
     "lib/trinity/skills/staging.ex" => {1, :exact_bytes, "staged skill files' bytes"},

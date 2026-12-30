@@ -61,15 +61,23 @@ defmodule Trinity.Versions do
       lock: nil,
       from: {:file, ".tool-versions", "erlang 28.5.0.6"},
       note:
-        "The desktop build and the gate. Pinned to the newest OTP whose ERTS Burrito 1.6.0 can fetch for all three targets (macOS universal, Linux x86_64, Windows), measured by probing Burrito's artifact sources, not read from a README (ADR-0005). Was 28.5.0.5 from Slice 000. 28.5.0.6 since 2026-10-08 (owner decision D2, ADR-0014): 200 on all three; 28.5.0.7, which fixes CVE-2026-89422, is 404 on Burrito's CDN for Linux and macOS, so this runtime carries that CVE and `Trinity.TLS` holds every outbound TLS client to TLS 1.2 while it runs. `.github/workflows/otp-canary.yml` probes the CDN daily and opens the pull request that moves this pin to the container's. ⚠️ Windows tracks OTP releases immediately while the other two lag a third-party CDN's build queue."
+        "The desktop build and the gate. Pinned to the newest OTP whose ERTS Burrito 1.6.0 can fetch for all three targets (macOS universal, Linux x86_64, Windows), measured by probing Burrito's artifact sources, not read from a README (ADR-0005). Was 28.5.0.5 from Slice 000. 28.5.0.6 since 2026-10-08 (owner decision D2, ADR-0014): 200 on all three; 28.5.0.7, which fixes CVE-2026-89422, is 404 on Burrito's CDN for Linux and macOS, so this runtime carries that CVE and `Trinity.TLS` holds every outbound TLS client to TLS 1.2 while it runs. `.github/workflows/otp-canary.yml` probes the CDN daily and opens the pull request that moves this pin to the container's. The packaged desktop release replaces this runtime's `ssl` and `public_key` (the row below the container's), so it does not clamp. ⚠️ Windows tracks OTP releases immediately while the other two lag a third-party CDN's build queue."
     },
     %{
       name: "Erlang/OTP (container images)",
-      pin: "**28.5.0.8**",
+      pin: "**28.5.0.11**",
       lock: nil,
-      from: {:file, "ci/container.tool-versions", "erlang 28.5.0.8"},
+      from: {:file, "ci/container.tool-versions", "erlang 28.5.0.11"},
       note:
-        "Added 2026-10-08 (owner decision D2, ADR-0014): the OTP the hardened headless image (`ci/ironbank/`) and the FIPS leg's image (`ci/fips/Containerfile`) build from source, so it does not wait for Burrito. Moved from 28.5.0.7 to 28.5.0.8 on 2026-10-20 (slice 141), the headless release's floor (`Trinity.Toolchain`): 28.5.0.8 (released 2026-10-14) fixes CVE-2026-94200 and CVE-2026-105236 (ssl), CVE-2026-42789 (public_key) and CVE-2026-48856 (inets). The source archive's SHA-256, `8a696e15bcbe5d57197b1f4c03c92d415f9fd9af70f9222a05911c8a5463cba6`, was read from the release's SHA256.txt and its asset digest and matched a download. `mix trinity.ironbank.lint` holds the manifest to this file, and this pin to the desktop's major and to no older than it."
+        "Added 2026-10-08 (owner decision D2, ADR-0014): the OTP the hardened headless image (`ci/ironbank/`) and the FIPS leg's image (`ci/fips/Containerfile`) build from source, so it does not wait for Burrito. Moved from 28.5.0.7 to 28.5.0.8 on 2026-10-20 (slice 141), the headless release's floor (`Trinity.Toolchain`): 28.5.0.8 (released 2026-10-14) fixes CVE-2026-94200 and CVE-2026-105236 (ssl), CVE-2026-42789 (public_key) and CVE-2026-48856 (inets). Moved to 28.5.0.11 on 2026-12-29, ahead of the headless release's floor, which stays 28.5.0.8: the releases from 28.5.0.9 to 28.5.0.11 fix, among others, CVE-2026-124286 and CVE-2026-123639 (ssl), and CVE-2026-128875 and CVE-2026-133565 (erts). The source archive's SHA-256, `8a16d1cc815be6c3ae327cfafb56bc84b309334867df2cf477e6778dd215d717`, was read from the release's SHA256.txt and its asset digest and matched a download. `mix trinity.ironbank.lint` holds the manifest to this file, and this pin to the desktop's major and to no older than it."
+    },
+    %{
+      name: "Erlang/OTP (desktop ssl and public_key)",
+      pin: "**OTP-28.5.0.11**",
+      lock: nil,
+      from: {:file, "lib/trinity/otp_overlay.ex", ~s(@release "28.5.0.11")},
+      note:
+        "The source archive the desktop release's `ssl` 11.6.0.10 and `public_key` 1.20.3.8 are compiled from (ADR-0014, `Trinity.OtpOverlay`), because Burrito has no runtime that carries them. SHA-256 `8a16d1cc815be6c3ae327cfafb56bc84b309334867df2cf477e6778dd215d717`, read from the release's SHA256.txt and matched against a download. Not used once `.tool-versions` names an OTP with these versions or newer."
     },
     %{
       name: "Elixir",
@@ -89,11 +97,11 @@ defmodule Trinity.Versions do
     },
     %{
       name: "Rust",
-      pin: "**1.92.0**",
+      pin: "**1.95.0**",
       lock: nil,
-      from: {:file, "rust-toolchain.toml", "1.92.0"},
+      from: {:file, "rust-toolchain.toml", "1.95.0"},
       note:
-        "Measured at Slice 001 line 3: `rustc --version` reports 1.92.0 (ded5c06cf 2025-12-08), exit 0. Pinned in `rust-toolchain.toml`, **not** `.tool-versions`: `asdf` here has no rust plugin and silently ignores a rust line, whereas `rustup show active-toolchain` reports this file as an override. See NOTES.md deviation D1. Corrected 2026-09-06: this row previously read `Rust + Tauri CLI | stable | ✅ .tool-versions`, which named a file carrying neither."
+        "Measured at Slice 001 line 3: `rustc --version` reported 1.92.0 (ded5c06cf 2025-12-08), exit 0. Pinned in `rust-toolchain.toml`, **not** `.tool-versions`: `asdf` here has no rust plugin and silently ignores a rust line, whereas `rustup show active-toolchain` reports this file as an override. See NOTES.md deviation D1. Corrected 2026-09-06: this row previously read `Rust + Tauri CLI | stable | ✅ .tool-versions`, which named a file carrying neither. Moved from 1.92.0 on 2026-12-30: `rustc --version` reports 1.95.0 (59807616e 2026-04-14), and `mdex_native` 0.4.1, which the linux package builds from source, refuses anything older."
     },
     %{
       name: "Tauri CLI",
@@ -258,10 +266,10 @@ defmodule Trinity.Versions do
     },
     %{
       name: "beam_mcp",
-      pin: "~> 0.10.1",
+      pin: "~> 1.0.2",
       lock: "beam_mcp",
       note:
-        "MCP server core, Apache-2.0, ADR-0007 decision 5 (owner decision 2026-09-08, recorded 2026-09-20). 0.9.0 on hex.pm (2026-09-22): the :server seam on both transports and the core server as a named behaviour, which slice 061's wrapper implements; standing before 1.0.0. Bumped 2026-10-08 to 0.10.1 (2026-09-26), a security patch: `mix hex.audit` refused 0.9.0 for EEF-CVE-2026-88257 (nested schema constraints advertised, not enforced) and EEF-CVE-2026-104634 (JSON booleans and null reached dispatch as strings); 0.10.0 changed copy and CI only, and the pin excludes it. Server side only: the client, MRTR and OAuth are Trinity's, above it. Added at Slice 059, bumped at 061. The earlier candidate list (anubis_mcp, fastest_mcp, gen_mcp) is history."
+        "MCP server core, Apache-2.0, ADR-0007 decision 5 (owner decision 2026-09-08, recorded 2026-09-20). 0.9.0 on hex.pm (2026-09-22): the :server seam on both transports and the core server as a named behaviour, which slice 061's wrapper implements; standing before 1.0.0. Bumped 2026-10-08 to 0.10.1 (2026-09-26), a security patch: `mix hex.audit` refused 0.9.0 for EEF-CVE-2026-88257 (nested schema constraints advertised, not enforced) and EEF-CVE-2026-104634 (JSON booleans and null reached dispatch as strings); 0.10.0 changed copy and CI only, and the pin excluded it. Bumped 2026-12-29 to 1.0.2, a security patch: `mix hex.audit` refused 0.10.1 for EEF-CVE-2026-118892 (HTTP/2 request bodies of 1-byte DATA frames use memory far above the body cap, fixed in 1.0.1) and EEF-CVE-2026-129345 (unbounded size of argument-validation refusals, fixed in 1.0.2). One change a client sees: a tool result written as text is one line of JSON, not indented. Server side only: the client, MRTR and OAuth are Trinity's, above it. Added at Slice 059, bumped at 061. The earlier candidate list (anubis_mcp, fastest_mcp, gen_mcp) is history."
     },
     %{
       name: "jido",

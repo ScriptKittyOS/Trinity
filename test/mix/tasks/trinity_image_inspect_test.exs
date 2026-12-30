@@ -29,6 +29,10 @@ defmodule Mix.Tasks.Trinity.Image.InspectTest do
 
   # A layer tarball from `files` ({path, content | :dir, mode}), unpacked the way the task does.
   defp layer(tmp, name, files) do
+    Inspect.read_layer(tarball(tmp, name, files), Path.join(tmp, name <> "-unpacked"))
+  end
+
+  defp tarball(tmp, name, files) do
     src = Path.join(tmp, name)
 
     for {path, content, mode} <- files do
@@ -51,7 +55,23 @@ defmodule Mix.Tasks.Trinity.Image.InspectTest do
     {_, 0} =
       System.cmd("tar", ["-C", src, "--owner=0", "--group=0", "--numeric-owner", "-cf", tar, "."])
 
-    Inspect.read_layer(tar, Path.join(tmp, name <> "-unpacked"))
+    tar
+  end
+
+  # `tar`'s bytes passed through `encode`, under a new name.
+  defp encoded(tar, suffix, encode) do
+    path = tar <> suffix
+    File.write!(path, encode.(File.read!(tar)))
+    path
+  end
+
+  # A tarball to compress: the random blob keeps the compressed stream longer than one 512-byte
+  # block, the length at which reading it as a plain tar fails on the header checksum.
+  defp bulky(tmp) do
+    tarball(tmp, "bulky", [
+      {"etc/blob", :crypto.strong_rand_bytes(4096), 0o644},
+      {"usr/bin/dnf", "#!", 0o755}
+    ])
   end
 
   defp base(tmp, extra \\ []) do
@@ -91,6 +111,38 @@ defmodule Mix.Tasks.Trinity.Image.InspectTest do
     result = check(tmp)
     assert result.violations == []
     assert result.inherited == ["/etc/pki/product-default/479.pem: certificate material"]
+  end
+
+  # Docker 29's `docker save` hands over layers compressed, as the registry holds them; the
+  # releases before it wrote them as plain tar.
+  describe "how a layer is stored" do
+    test "a gzip layer is read like the plain one", %{tmp_dir: tmp} do
+      plain = bulky(tmp)
+      gzip = encoded(plain, ".gz", &:zlib.gzip/1)
+
+      expected = Inspect.read_layer(plain, Path.join(tmp, "plain-unpacked"))
+      got = Inspect.read_layer(gzip, Path.join(tmp, "gzip-unpacked"))
+
+      assert got.entries == expected.entries
+      assert "usr/bin/dnf" in Enum.map(got.entries, & &1.path)
+      assert File.read!(Path.join(got.dir, "usr/bin/dnf")) == "#!"
+    end
+
+    # A layer the task cannot read must stop the run: read as empty, it would pass every rule.
+    for {label, suffix, encode} <- [
+          {"a truncated plain layer", ".cut", quote(do: &binary_part(&1, 0, 700))},
+          {"a truncated gzip layer", ".cut.gz",
+           quote(do: &binary_part(:zlib.gzip(&1), 0, div(byte_size(:zlib.gzip(&1)), 2)))},
+          {"a zstd layer", ".zst", quote(do: &IO.iodata_to_binary(:zstd.compress(&1)))}
+        ] do
+      test "#{label} fails, and is never taken for an empty one", %{tmp_dir: tmp} do
+        broken = encoded(bulky(tmp), unquote(suffix), unquote(encode))
+
+        assert_raise MatchError, fn ->
+          Inspect.read_layer(broken, Path.join(tmp, "broken-unpacked"))
+        end
+      end
+    end
   end
 
   describe "AC1" do

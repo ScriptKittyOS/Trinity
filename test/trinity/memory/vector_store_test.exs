@@ -149,7 +149,7 @@ defmodule Trinity.Memory.VectorStoreTest do
     assert Trinity.Smoke.vec_line() == "TRINITY_SMOKE_VEC=ok:#{inspect(store)}"
 
     # The probe child (placed before the endpoint) computes the lines and starts nothing. Slice
-    # 100 appended its three (AC9) after slice 032's three.
+    # 100 appended its three (AC9) after slice 032's three; ADR-0014's overlay appended the last.
     assert :ignore = Trinity.Smoke.Probe.start_link()
 
     assert [
@@ -158,7 +158,8 @@ defmodule Trinity.Memory.VectorStoreTest do
              "TRINITY_SMOKE_SEMANTIC=on",
              "TRINITY_SMOKE_FTS5=ok",
              "TRINITY_SMOKE_WATCHER=" <> _,
-             "TRINITY_SMOKE_MODEL_CACHE=ok:" <> _
+             "TRINITY_SMOKE_MODEL_CACHE=ok:" <> _,
+             "TRINITY_SMOKE_TLS=" <> _
            ] = Trinity.Smoke.probed()
 
     assert Trinity.Smoke.probe(["--smoke"]) == [Trinity.Smoke.Probe]

@@ -34,7 +34,7 @@ defmodule TrinityWeb.Markdown do
       extension: @extension,
       render: [unsafe: false],
       sanitize: MDEx.Document.default_sanitize_options(),
-      streaming: Keyword.get(opts, :streaming, false)
+      auto_close: Keyword.get(opts, :streaming, false)
     ]
 
     case MDEx.to_html(markdown, options) do
