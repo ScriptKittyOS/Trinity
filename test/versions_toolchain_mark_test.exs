@@ -62,10 +62,10 @@ defmodule VersionsToolchainMarkTest do
     test "a row pinned outside .tool-versions is not marked as if it were in it" do
       row = %{
         name: "Rust",
-        pin: "1.92.0",
+        pin: "1.95.0",
         lock: nil,
         note: "",
-        from: {:file, "rust-toolchain.toml", "1.92.0"}
+        from: {:file, "rust-toolchain.toml", "1.95.0"}
       }
 
       mark = Gen.mark(row, :toolchain, MapSet.new())
