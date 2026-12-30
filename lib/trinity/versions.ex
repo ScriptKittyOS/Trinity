@@ -89,11 +89,11 @@ defmodule Trinity.Versions do
     },
     %{
       name: "Rust",
-      pin: "**1.92.0**",
+      pin: "**1.95.0**",
       lock: nil,
-      from: {:file, "rust-toolchain.toml", "1.92.0"},
+      from: {:file, "rust-toolchain.toml", "1.95.0"},
       note:
-        "Measured at Slice 001 line 3: `rustc --version` reports 1.92.0 (ded5c06cf 2025-12-08), exit 0. Pinned in `rust-toolchain.toml`, **not** `.tool-versions`: `asdf` here has no rust plugin and silently ignores a rust line, whereas `rustup show active-toolchain` reports this file as an override. See NOTES.md deviation D1. Corrected 2026-09-06: this row previously read `Rust + Tauri CLI | stable | ✅ .tool-versions`, which named a file carrying neither."
+        "Measured at Slice 001 line 3: `rustc --version` reported 1.92.0 (ded5c06cf 2025-12-08), exit 0. Pinned in `rust-toolchain.toml`, **not** `.tool-versions`: `asdf` here has no rust plugin and silently ignores a rust line, whereas `rustup show active-toolchain` reports this file as an override. See NOTES.md deviation D1. Corrected 2026-09-06: this row previously read `Rust + Tauri CLI | stable | ✅ .tool-versions`, which named a file carrying neither. Moved from 1.92.0 on 2026-12-30: `rustc --version` reports 1.95.0 (59807616e 2026-04-14), and `mdex_native` 0.4.1, which the linux package builds from source, refuses anything older."
     },
     %{
       name: "Tauri CLI",

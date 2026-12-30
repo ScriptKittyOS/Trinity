@@ -44,7 +44,7 @@ defmodule Trinity.MixProject do
   # Prerequisites measured at slice 001 line 3, both outside hex and both pinned:
   #   * Zig **exactly** 0.16.0: burrito 1.6.0 compares for equality, not a range
   #     (deps/burrito/lib/burrito.ex `@zig_version_expected`). Pinned in `.tool-versions`.
-  #   * Rust 1.92.0 for the Tauri shell. Pinned in `rust-toolchain.toml`, not `.tool-versions`
+  #   * Rust 1.95.0 for the Tauri shell and mdex's NIF. Pinned in `rust-toolchain.toml`, not `.tool-versions`
   #     (see NOTES.md deviation D1).
   defp releases do
     [
