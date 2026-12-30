@@ -480,11 +480,16 @@ click can send the window only to a path of this app, never to a URL.
   asks `Identities.admit/3` before anything else happens. The code is six characters from an
   alphabet without the pairs a person misreads, lives ten minutes, and is compared in constant
   time. It is shown on `/gateways` and nowhere else, which is the whole of the proof: a sender
-  who can read it is at the owner's desktop. A configured allowlist
+  who can read it is at the owner's desktop. The prompt therefore says where the code is and never
+  what it is. A configured allowlist
   (`config :trinity, :gateways, allowlist: [{adapter, id}]`) pairs a known id at first sight.
 - **An identity is `(adapter, external_user_id)`**, because an id means nothing outside the
   platform that issued it, and a revoked row is kept rather than deleted: turning someone away is
   a thing the page records rather than a thing it forgets.
+- **A short approval id decides one request or none.** A channel shows the first eight characters
+  of an id, and ids begin with the time, so requests raised within about a minute can share them.
+  When several match, none is decided: the reply gives the full id, the tool and the arguments of
+  this conversation's own requests, and only counts those of other sessions.
 - **Rate limits per external user**: a token bucket in the router's own state, above the session,
   so a flood costs a row lookup and nothing more. A throttled sender is told, not dropped.
 - **An adapter carries text and nothing else.** It never calls the LLM, never touches a session

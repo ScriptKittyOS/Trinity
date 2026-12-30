@@ -166,10 +166,13 @@ defmodule Trinity.Gateways.Router do
     end
   end
 
+  # The prompt says where the code is and never what it is. It is shown on `/gateways` and nowhere
+  # else, which is the whole of the pairing proof (docs/07).
   defp prompt_for(identity) do
     """
-    Trinity does not know you yet. Open the desktop app, go to Settings → Gateways, and you will
-    see the code #{identity.code}. Send that code here to pair. It lasts #{div(Identities.code_ttl_s(), 60)} minutes.
+    Trinity does not know you yet. Open the desktop app and go to Gateways: a \
+    #{String.length(identity.code)} character code is waiting there for this account. Send that \
+    code here to pair. It lasts #{div(Identities.code_ttl_s(), 60)} minutes.
     """
     |> String.trim()
   end

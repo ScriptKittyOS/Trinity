@@ -83,7 +83,7 @@ defmodule Trinity.Gateways.Commands do
   end
 
   defp run(decision, argument, message, state) when decision in ["/approve", "/deny"] do
-    {decide(decision, argument, message), state}
+    {decide(decision, argument, message, state), state}
   end
 
   defp run(unknown, _argument, _message, state),
@@ -94,16 +94,37 @@ defmodule Trinity.Gateways.Commands do
   # all, and only then does `Permissions.decide_request/3` make the decision. The cap is applied
   # after the gate's own decision and never instead of it (docs/07); a capped answer is refused
   # in words and receipted, because a silent refusal teaches a person the bot is broken.
-  defp decide(_command, "", _message), do: "Say /approve <id> or /deny <id>."
+  defp decide(_command, "", _message, _state), do: "Say /approve <id> or /deny <id>."
 
-  defp decide(command, argument, message) do
+  defp decide(command, argument, message, state) do
     case find_pending(argument) do
-      nil ->
-        "No pending approval starts with #{argument}."
-
-      approval ->
-        answer(command, approval, message)
+      [] -> "No pending approval starts with #{argument}."
+      [approval] -> answer(command, approval, message)
+      several -> ambiguous(command, argument, several, session_of(state, message))
     end
+  end
+
+  # What tells the requests apart is shown for this conversation's own; one raised elsewhere is
+  # only counted, because it is not this channel's to read.
+  defp ambiguous(command, argument, approvals, session_id) do
+    {here, elsewhere} = Enum.split_with(approvals, &(&1.session_id == session_id))
+
+    lines =
+      ["#{argument} matches #{length(approvals)} pending requests, so nothing was decided."] ++
+        Enum.map(here, &"#{command} #{&1.id} for #{Format.request(&1)}") ++
+        if(elsewhere == [],
+          do: [],
+          else: ["#{length(elsewhere)} in another session: decide it on the desktop."]
+        )
+
+    Enum.join(lines, "\n")
+  end
+
+  defp session_of(state, message) do
+    get_in(state.conversations, [
+      {Adapter.name(message.adapter), message.conversation},
+      :session_id
+    ])
   end
 
   defp answer(command, approval, message) do
@@ -133,8 +154,10 @@ defmodule Trinity.Gateways.Commands do
   defp decider(message),
     do: "gateway:" <> Adapter.name(message.adapter) <> ":" <> message.external_user_id
 
+  # Every pending request the prefix names. Ids are time-ordered, so two requests raised within
+  # about 65 seconds can share the short form, and the first found need not be the one meant.
   defp find_pending(argument) do
-    Enum.find(Permissions.pending(:all), &String.starts_with?(&1.id, argument))
+    Enum.filter(Permissions.pending(:all), &String.starts_with?(&1.id, argument))
   end
 
   # `/new` forgets the binding; the next message creates a session as a first message does.
