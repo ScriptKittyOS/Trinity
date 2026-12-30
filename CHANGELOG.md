@@ -26,6 +26,8 @@ evidence for each increment is retained by the maintainers and summarised here.
 - Repository restructured for public review: internal planning material moved out of the published
   tree, engineering rules consolidated into `docs/03-conventions.md`, and this changelog added as
   the public record of delivered work.
+- `MAINTAINERS.md` names the maintainers as the repository's access list has them: Mike Hostetler and
+  Sean MacGuire beside the author. Zach Mead is a reviewer.
 
 ### `slice/137`: Trinity refuses a runtime it should not trust
 
