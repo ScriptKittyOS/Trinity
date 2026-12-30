@@ -20,7 +20,8 @@ defmodule Trinity.Tools.Web.FetchTest do
     "private.test" => [{10, 0, 0, 5}],
     "mixed.test" => [@public, {127, 0, 0, 1}],
     "mixed6.test" => [@public, {0xFD00, 0, 0, 0, 0, 0, 0, 1}],
-    "empty.test" => []
+    "empty.test" => [],
+    "localhost" => [{127, 0, 0, 1}]
   }
 
   @doc false
@@ -122,9 +123,12 @@ defmodule Trinity.Tools.Web.FetchTest do
   end
 
   defmodule Capture do
-    @moduledoc "A Req adapter that answers 200 and sends the caller the request it was given."
+    @moduledoc "A Req adapter that answers 200 and sends the caller what it would have sent with."
     def run(req) do
-      send(self(), {:sent, req})
+      [name: finch, pool_tag: tag] = req.options.finch
+      pool = Finch.Pool.new(URI.to_string(req.url), tag: tag)
+      {_, _, _, _, config} = Finch.Pool.Manager.get_pool_supervisor(finch, pool)
+      send(self(), {:sent, req, finch, pool, config.conn_opts})
       headers = %{"content-type" => ["text/plain"]}
       {req, %Req.Response{status: 200, headers: headers, body: "ok"}}
     end
@@ -240,16 +244,15 @@ defmodule Trinity.Tools.Web.FetchTest do
       put_web(:req_options, adapter: __MODULE__.Capture)
 
       assert {:ok, _} = Fetch.execute(%{"url" => "https://example.test/a"}, ctx)
-      assert_received {:sent, req}
+      assert_received {:sent, req, Trinity.TLS.Finch, pool, conn_opts}
       assert req.url.host == "93.184.216.34"
-      connect = req.options.connect_options
-      assert connect[:hostname] == "example.test"
+      assert conn_opts[:hostname] == "example.test"
 
       for {key, value} <- Trinity.TLS.transport_opts() do
-        assert connect[:transport_opts][key] == value
+        assert conn_opts[:transport_opts][key] == value
       end
 
-      refute req.options[:finch]
+      assert Finch.find_pool(Trinity.TLS.Finch, pool) == :error, "no pool is left behind"
     end
 
     test "a name that resolves to a private address is refused when nothing approved it", %{
@@ -277,6 +280,38 @@ defmodule Trinity.Tools.Web.FetchTest do
 
       assert {nil, {:error, {:fetch, _}}} = run("http://rebind.test/", ctx)
       refute_received {:request, _, _, _}
+    end
+
+    test "a sensitive or off-list host asks before anything is looked up", %{ctx: ctx} do
+      put_web(:resolver, fn host -> flunk("looked up #{host}") end)
+      saved = for k <- ["TRINITY_PROFILE", "TRINITY_REGULATED_EGRESS"], do: {k, System.get_env(k)}
+      System.put_env("TRINITY_PROFILE", "regulated")
+      System.put_env("TRINITY_REGULATED_EGRESS", "listed.test")
+
+      on_exit(fn ->
+        for {k, v} <- saved do
+          if v, do: System.put_env(k, v), else: System.delete_env(k)
+        end
+      end)
+
+      assert Fetch.escalate(%{"url" => "http://secret.off-list.test/"}, ctx) == :ask
+    end
+
+    test "credentials a configuration sets stay with the host asked for", %{ctx: ctx} do
+      test = self()
+      spy = spy(test)
+
+      put_web(:req_options,
+        headers: [{"authorization", "Bearer t"}, {"cookie", "c=1"}],
+        plug: fn conn ->
+          send(test, {:auth, Plug.Conn.get_req_header(conn, "authorization")})
+          spy.(conn)
+        end
+      )
+
+      assert {nil, {:ok, _}} = run(redirect("http://example.test", "http://other.test/x"), ctx)
+      assert_received {:auth, ["Bearer t"]}
+      assert_received {:auth, []}
     end
 
     test "control: an approved localhost or private fetch still works", %{ctx: ctx} do
