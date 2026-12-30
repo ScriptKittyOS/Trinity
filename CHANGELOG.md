@@ -23,6 +23,10 @@ evidence for each increment is retained by the maintainers and summarised here.
   against the regulated egress list. A name ending `.internal` or `.localdomain` now asks, listed for
   egress or not. A URL that redirects to a non-public host is refused; fetch that address directly to
   be asked for approval.
+- The desktop release carries Erlang/OTP's patched `ssl` 11.6.0.10 and `public_key` 1.20.3.8 in
+  place of those of the runtime it is built on, so its TLS clients refuse a server that sends no
+  certificate (CVE-2026-124286) and are no longer held to TLS 1.2. Built from the pinned
+  OTP-28.5.0.11 source archive at release time (ADR-0014).
 - Repository restructured for public review: internal planning material moved out of the published
   tree, engineering rules consolidated into `docs/03-conventions.md`, and this changelog added as
   the public record of delivered work.

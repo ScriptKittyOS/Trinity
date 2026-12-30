@@ -159,3 +159,45 @@ floor.
   take their URLs from configuration, so it is reached only where an operator configures one.
 - Both floors are checked when the application starts. `bin/headless eval` runs code in the release
   without starting it, so it is held to neither.
+
+## Amendment: the desktop release ships patched `ssl` and `public_key`
+
+Status: proposed.
+
+The desktop's runtime is OTP 28.5.0.6, and the clamp above is not enough for it. Its `ssl`
+(11.6.0.5) also carries CVE-2026-124286, by which a TLS 1.2 client completes a handshake with a
+server that sends no certificate, and CVE-2026-123639; its `public_key` (1.20.3.4) carries
+CVE-2026-129343. All are fixed in applications, which Burrito does not replace: a release's
+`.beam` files come from the OTP of the machine that builds it.
+
+**Decision.** `mix release desktop` compiles `ssl` 11.6.0.10 and `public_key` 1.20.3.8 from the
+OTP-28.5.0.11 source archive, pinned by SHA-256, and the release loads those in place of the
+host's (`Trinity.OtpOverlay`). Their `runtime_dependencies` are met by 28.5.0.6, and the build
+checks that. The pins and the container images are unchanged; the headless release is not touched.
+
+- The build stops if the archive is missing or altered, or the host is another OTP major. It never
+  falls back to the host's applications.
+- A host already at these versions or newer is left alone, so the overlay ends by itself when the
+  desktop pin moves past them.
+- `public_key`'s ASN.1 modules are compiled from the generated sources in the archive. Generating
+  them with the host's `asn1` compiler would bring back CVE-2026-65634 in certificate decoding.
+- Both applications are Erlang only on Linux and macOS. On Windows `public_key` has a NIF, whose C
+  source is the same in both versions; the build keeps the runtime's and moves it to the new folder.
+
+**Consequences.**
+
+- The packaged desktop does not clamp: `ssl` 11.6.0.10 is past 11.6.0.6, so it offers TLS 1.3.
+  The window above and the amendment of 2026-10-20 describe what the desktop carries without the
+  overlay.
+- Development and test nodes still run the host's OTP, with the clamp and the flaws it does not
+  cover. `mix test` says nothing about what ships: `TRINITY_SMOKE_TLS`, read from each packaged
+  binary by the `package` workflow, does.
+- Of the flaws this ADR lists for the desktop, the overlay also closes CVE-2026-94200,
+  CVE-2026-105236, CVE-2026-42789 and, for certificate decoding, CVE-2026-65634.
+  CVE-2026-48856 (`inets`) stays open.
+- What the two applications do not carry stays open in the desktop: fixes in `erts`, `kernel`,
+  `stdlib`, `inets`, `crypto` and the `asn1` application.
+- Burrito unpacks into a folder named for the release, the ERTS version and the application version,
+  and does not unpack over an existing one. A machine that ran an earlier build with the same
+  three keeps its old libraries until the application version is raised or the folder removed.
+

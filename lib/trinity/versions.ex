@@ -61,7 +61,7 @@ defmodule Trinity.Versions do
       lock: nil,
       from: {:file, ".tool-versions", "erlang 28.5.0.6"},
       note:
-        "The desktop build and the gate. Pinned to the newest OTP whose ERTS Burrito 1.6.0 can fetch for all three targets (macOS universal, Linux x86_64, Windows), measured by probing Burrito's artifact sources, not read from a README (ADR-0005). Was 28.5.0.5 from Slice 000. 28.5.0.6 since 2026-10-08 (owner decision D2, ADR-0014): 200 on all three; 28.5.0.7, which fixes CVE-2026-89422, is 404 on Burrito's CDN for Linux and macOS, so this runtime carries that CVE and `Trinity.TLS` holds every outbound TLS client to TLS 1.2 while it runs. `.github/workflows/otp-canary.yml` probes the CDN daily and opens the pull request that moves this pin to the container's. ⚠️ Windows tracks OTP releases immediately while the other two lag a third-party CDN's build queue."
+        "The desktop build and the gate. Pinned to the newest OTP whose ERTS Burrito 1.6.0 can fetch for all three targets (macOS universal, Linux x86_64, Windows), measured by probing Burrito's artifact sources, not read from a README (ADR-0005). Was 28.5.0.5 from Slice 000. 28.5.0.6 since 2026-10-08 (owner decision D2, ADR-0014): 200 on all three; 28.5.0.7, which fixes CVE-2026-89422, is 404 on Burrito's CDN for Linux and macOS, so this runtime carries that CVE and `Trinity.TLS` holds every outbound TLS client to TLS 1.2 while it runs. `.github/workflows/otp-canary.yml` probes the CDN daily and opens the pull request that moves this pin to the container's. The packaged desktop release replaces this runtime's `ssl` and `public_key` (the row below the container's), so it does not clamp. ⚠️ Windows tracks OTP releases immediately while the other two lag a third-party CDN's build queue."
     },
     %{
       name: "Erlang/OTP (container images)",
@@ -70,6 +70,14 @@ defmodule Trinity.Versions do
       from: {:file, "ci/container.tool-versions", "erlang 28.5.0.11"},
       note:
         "Added 2026-10-08 (owner decision D2, ADR-0014): the OTP the hardened headless image (`ci/ironbank/`) and the FIPS leg's image (`ci/fips/Containerfile`) build from source, so it does not wait for Burrito. Moved from 28.5.0.7 to 28.5.0.8 on 2026-10-20 (slice 141), the headless release's floor (`Trinity.Toolchain`): 28.5.0.8 (released 2026-10-14) fixes CVE-2026-94200 and CVE-2026-105236 (ssl), CVE-2026-42789 (public_key) and CVE-2026-48856 (inets). Moved to 28.5.0.11 on 2026-12-29, ahead of the headless release's floor, which stays 28.5.0.8: the releases from 28.5.0.9 to 28.5.0.11 fix, among others, CVE-2026-124286 and CVE-2026-123639 (ssl), and CVE-2026-128875 and CVE-2026-133565 (erts). The source archive's SHA-256, `8a16d1cc815be6c3ae327cfafb56bc84b309334867df2cf477e6778dd215d717`, was read from the release's SHA256.txt and its asset digest and matched a download. `mix trinity.ironbank.lint` holds the manifest to this file, and this pin to the desktop's major and to no older than it."
+    },
+    %{
+      name: "Erlang/OTP (desktop ssl and public_key)",
+      pin: "**OTP-28.5.0.11**",
+      lock: nil,
+      from: {:file, "lib/trinity/otp_overlay.ex", ~s(@release "28.5.0.11")},
+      note:
+        "The source archive the desktop release's `ssl` 11.6.0.10 and `public_key` 1.20.3.8 are compiled from (ADR-0014, `Trinity.OtpOverlay`), because Burrito has no runtime that carries them. SHA-256 `8a16d1cc815be6c3ae327cfafb56bc84b309334867df2cf477e6778dd215d717`, read from the release's SHA256.txt and matched against a download. Not used once `.tool-versions` names an OTP with these versions or newer."
     },
     %{
       name: "Elixir",

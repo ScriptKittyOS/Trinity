@@ -58,7 +58,9 @@ defmodule Trinity.MixProject do
         applications: exla_release_applications()
       ],
       desktop: [
-        steps: [:assemble, &Burrito.wrap/1],
+        # ADR-0014: the desktop's OTP has no Burrito runtime past 28.5.0.6, so the release
+        # carries patched ssl and public_key applications (Trinity.OtpOverlay).
+        steps: [&Trinity.OtpOverlay.step/1, :assemble, &Burrito.wrap/1],
         # Slice 032: exla in the release, loaded and not started (see `exla_deps/0`); on a
         # Windows host it is not declared at all. Slice 133: not in the Linux bundle either
         # (`desktop_release_applications/1`).
@@ -68,7 +70,8 @@ defmodule Trinity.MixProject do
             linux_x86_64: [os: :linux, cpu: :x86_64],
             macos_aarch64: [os: :darwin, cpu: :aarch64],
             windows_x86_64: [os: :windows, cpu: :x86_64]
-          ]
+          ],
+          extra_steps: [patch: [post: [Trinity.OtpOverlay]]]
         ]
       ]
     ]

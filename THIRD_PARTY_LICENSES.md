@@ -115,7 +115,7 @@ it, and a reader should not infer from an entry here that the component is in a 
 | `polaris` | `0.1.0` | Apache-2.0 | bom |
 | `postgrex` | `0.23.1` | Apache-2.0 | bom |
 | `protobuf` | `0.17.1` | MIT | bom |
-| `public_key` | `1.20.3.4` | Apache-2.0 | bom |
+| `public_key` | `1.20.3.8` | Apache-2.0 | bom |
 | `purl` | `0.5.0` | Apache-2.0 | bom |
 | `req` | `0.7.5` | Apache-2.0 | bom |
 | `req_llm` | `1.29.0` | Apache-2.0 | bom |
@@ -132,7 +132,7 @@ it, and a reader should not infer from an entry here that the component is in a 
 | `spitfire` | `0.4.2` | MIT | bom |
 | `splode` | `0.3.3` | MIT | bom |
 | `ssh` | `5.5.2.5` | Apache-2.0 | bom |
-| `ssl` | `11.6.0.5` | Apache-2.0 | bom |
+| `ssl` | `11.6.0.10` | Apache-2.0 | bom |
 | `stdlib` | `7.3.0.2` | Apache-2.0 | bom |
 | `stream_data` | `1.4.0` | Apache-2.0 | bom |
 | `tailwind` | `0.5.3` | MIT | bom |

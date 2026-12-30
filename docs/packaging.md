@@ -84,6 +84,15 @@ and is writable, created if absent and otherwise only looked at; binding, exit 6
 which the slice's criterion also names, is not in the bundle: slice 032 measured it incompatible
 with the pinned `nx` and chose the Elixir scorer, which `TRINITY_SMOKE_VEC` already exercises.
 
+Since the OTP overlay (ADR-0014) one more line follows: `TRINITY_SMOKE_TLS`, `ok:<versions>` when
+`ssl` and `public_key` are the versions the desktop release ships and `ssl` refuses a loopback
+server that sends no certificate, else `failed:<reason>`. Binding in a packaged binary (exit 7).
+
+`mix release desktop` needs the OTP-28.5.0.11 source archive. It downloads it once into
+`_build/<env>/otp_overlay/`; `TRINITY_OTP_SOURCE=/path/to/otp_src_28.5.0.11.tar.gz` names a local
+copy instead. Either is held to the SHA-256 in `Trinity.OtpOverlay`, and the build stops on any
+mismatch.
+
 ## The secrets directory (slice 135)
 
 Trinity keeps its own secrets in a directory of their own, never inside the data directory: the

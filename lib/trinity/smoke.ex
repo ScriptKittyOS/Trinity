@@ -260,6 +260,19 @@ defmodule Trinity.Smoke do
   end
 
   @doc """
+  ADR-0014: the `ssl` and `public_key` in this binary (`Trinity.TLS.release_check/0`).
+  `ok:<versions>` or `failed:<reason>`. Binding in a packaged binary (exit 7), which is where the
+  patched applications are; elsewhere the line reports the host's own and binds nothing.
+  """
+  @spec tls_line() :: String.t()
+  def tls_line do
+    case Trinity.TLS.release_check() do
+      {:ok, versions} -> "TRINITY_SMOKE_TLS=ok:#{versions}"
+      {:error, reason} -> "TRINITY_SMOKE_TLS=failed:#{inspect(reason) |> String.slice(0, 200)}"
+    end
+  end
+
+  @doc """
   Runs the smoke check: report the listening port, then stop the OS process.
 
   `say` and `halt` are injected so the whole path is exercisable from a test without ending
@@ -276,11 +289,24 @@ defmodule Trinity.Smoke do
 
     halt.(
       cond do
-        markdown != "TRINITY_SMOKE_MARKDOWN=ok" -> 3
-        not String.starts_with?(line.("VEC"), "TRINITY_SMOKE_VEC=ok:") -> 4
-        line.("FTS5") != "TRINITY_SMOKE_FTS5=ok" -> 5
-        not String.starts_with?(line.("MODEL_CACHE"), "TRINITY_SMOKE_MODEL_CACHE=ok:") -> 6
-        true -> 0
+        markdown != "TRINITY_SMOKE_MARKDOWN=ok" ->
+          3
+
+        not String.starts_with?(line.("VEC"), "TRINITY_SMOKE_VEC=ok:") ->
+          4
+
+        line.("FTS5") != "TRINITY_SMOKE_FTS5=ok" ->
+          5
+
+        not String.starts_with?(line.("MODEL_CACHE"), "TRINITY_SMOKE_MODEL_CACHE=ok:") ->
+          6
+
+        Burrito.Util.running_standalone?() and
+            not String.starts_with?(line.("TLS"), "TRINITY_SMOKE_TLS=ok:") ->
+          7
+
+        true ->
+          0
       end
     )
   end
@@ -335,7 +361,8 @@ defmodule Trinity.Smoke do
       "TRINITY_SMOKE_SEMANTIC=off:not_probed",
       "TRINITY_SMOKE_FTS5=failed:not_probed",
       "TRINITY_SMOKE_WATCHER=failed:not_probed",
-      "TRINITY_SMOKE_MODEL_CACHE=failed:not_probed"
+      "TRINITY_SMOKE_MODEL_CACHE=failed:not_probed",
+      "TRINITY_SMOKE_TLS=failed:not_probed"
     ])
   end
 
@@ -351,7 +378,8 @@ defmodule Trinity.Smoke do
       semantic_line(),
       fts5_line(),
       watcher_line(),
-      model_cache_line()
+      model_cache_line(),
+      tls_line()
     ]
   end
 

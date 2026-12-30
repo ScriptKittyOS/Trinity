@@ -45,7 +45,10 @@ defmodule Trinity.TLSClampTest do
     :httpc_handler => :ssl_setting,
     Postgrex.Protocol => :ssl_setting,
     WebSockex.Conn => :ssl_setting,
-    Mint.Core.Transport.SSL => :finch_pool
+    Mint.Core.Transport.SSL => :finch_pool,
+    # The release check's probe (ADR-0014): it passes `versions` itself, TLS 1.2, and dials only
+    # its own loopback listener.
+    Trinity.TLS => :loopback_probe
   }
 
   # Every module outside Mint that opens a Mint connection. Finch's two take their transport

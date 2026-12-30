@@ -37,6 +37,7 @@ on:
       - src-tauri/**
       - rust-toolchain.toml
       - .tool-versions
+      - lib/trinity/otp_overlay.ex
       - .github/workflows/package.yml
   workflow_dispatch:
 
@@ -263,6 +264,10 @@ jobs:
           grep -q '^TRINITY_SMOKE_FTS5=ok$' smoke.log
           grep -q '^TRINITY_SMOKE_MODEL_CACHE=ok:' smoke.log
           grep -E '^TRINITY_SMOKE_WATCHER=' smoke.log
+          # ADR-0014: the patched ssl and public_key are in this binary and ssl refuses a server
+          # that sends no certificate (exit 7 otherwise).
+          grep '^TRINITY_SMOKE_TLS=' smoke.log
+          grep -q '^TRINITY_SMOKE_TLS=ok:' smoke.log
           echo "--- ours, before ---"; cat ps-before.txt
           echo "--- ours, after ----"; cat ps-after.txt
           diff ps-before.txt ps-after.txt
@@ -294,6 +299,11 @@ jobs:
             throw "the model cache did not resolve inside this binary (slice 100)"
           }
           Select-String -Path smoke.log -Pattern '^TRINITY_SMOKE_WATCHER='
+          # ADR-0014, as on the other two.
+          Select-String -Path smoke.log -Pattern '^TRINITY_SMOKE_TLS='
+          if (-not (Select-String -Path smoke.log -Pattern '^TRINITY_SMOKE_TLS=ok:')) {
+            throw "this binary does not carry the patched ssl and public_key (ADR-0014)"
+          }
 
       # AC1's property on a runner, and AC6's per-OS cold start, which used to be skipped.
       # `bash` on every OS, Windows included: the job that never curled was the one gap in
