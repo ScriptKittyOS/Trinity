@@ -47,7 +47,7 @@ leg, so a leg that failed to enter the mode is red rather than a quiet pass over
 The image's `fips.so` comes from the package `openssl-fips-provider-so-3.0.7-11.el9_8` (`rpm -qf
 /usr/lib64/ossl-modules/fips.so`), whose description reads "a custom build of the OpenSSL FIPS module that has
 been submitted to NIST for certification". `crypto:info/0` on the leg reports `fips_provider_buildinfo` as
-`3.0.7-cda111b5812c30d4`. The distribution's library is `openssl-libs 3.5.8-1.el9_8`; the provider is the 3.0.7
+`3.0.7-cda111b5812c30d4`. The distribution's library is `openssl-libs 3.5.10-1.el9_9`; the provider is the 3.0.7
 module loaded beside it.
 
 Red Hat's page, https://access.redhat.com/compliance/fips, read 2026-09-20, lists for Red Hat Enterprise Linux
