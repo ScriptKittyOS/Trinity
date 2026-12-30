@@ -174,7 +174,8 @@ judged as itself). A name is public only if it is not a local one (`localhost`, 
 `.internal`, `.localdomain`) and every address it resolves to is public; what does not parse or resolve is not.
 The request goes to an address that was judged, with the name kept for the `Host` header, SNI and the
 certificate check. Redirects are followed by `web_fetch` itself, at most five, each judged: a public URL may
-lead only to public hosts, and a URL that is not public only to its own host and port.
+lead only to public hosts, and a URL that is not public only to its own host and port. Credentials a
+configuration sets go only to the scheme, host and port asked for.
 Limits: the name is resolved when the call is judged, so a lookup can leave the machine before the gate's
 answer; a persona setting, grant or rule that allows `web_fetch` outranks the escalation, as it does for
 every tool; and the `learn` tool and the Skills page fetch without escalating, so there a name that resolves

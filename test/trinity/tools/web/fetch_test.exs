@@ -308,14 +308,35 @@ defmodule Trinity.Tools.Web.FetchTest do
       put_web(:req_options,
         headers: [{"authorization", "Bearer t"}, {"cookie", "c=1"}],
         plug: fn conn ->
-          send(test, {:auth, Plug.Conn.get_req_header(conn, "authorization")})
+          sent = for name <- ["authorization", "cookie"], do: Plug.Conn.get_req_header(conn, name)
+          send(test, {:auth, List.to_tuple(sent)})
           spy.(conn)
         end
       )
 
-      assert {nil, {:ok, _}} = run(redirect("http://example.test", "http://other.test/x"), ctx)
-      assert_received {:auth, ["Bearer t"]}
-      assert_received {:auth, []}
+      # The first request carries them. The one a redirect leads to does so only at the same scheme,
+      # host and port.
+      kept = [
+        {"https://example.test", "/x"},
+        {"https://example.test", "https://EXAMPLE.test:443/x"},
+        {"http://example.test:8080", "http://example.test:8080/x"}
+      ]
+
+      dropped = [
+        {"http://example.test", "http://other.test/x"},
+        {"https://example.test", "http://example.test/x"},
+        {"https://example.test:8443", "http://example.test:8443/x"},
+        {"http://example.test", "https://example.test/x"},
+        {"https://example.test", "https://example.test:8443/x"}
+      ]
+
+      for {cases, second} <- [{kept, {["Bearer t"], ["c=1"]}}, {dropped, {[], []}}],
+          {from, to} <- cases do
+        assert {nil, {:ok, _}} = run(redirect(from, to), ctx)
+        assert_received {:auth, {["Bearer t"], ["c=1"]}}
+        assert_received {:auth, got}
+        assert got == second, "#{from} to #{to} sent #{inspect(got)}"
+      end
     end
 
     test "control: an approved localhost or private fetch still works", %{ctx: ctx} do
@@ -324,6 +345,80 @@ defmodule Trinity.Tools.Web.FetchTest do
       assert {:ask, {:ok, _}} = run("http://[::1]:4000/c", ctx)
       assert {:ask, {:ok, _}} = run("http://private.test/d", ctx)
       assert_received {:request, "10.0.0.5", "private.test", "/d"}
+    end
+  end
+
+  describe "over a real TLS connection" do
+    # The name asked for resolves to the loopback address the server listens on.
+    setup do
+      put_web(:resolver, fn _ -> {:ok, [{127, 0, 0, 1}]} end)
+    end
+
+    test "SNI carries the name, and a certificate for the name is accepted", %{ctx: ctx} do
+      {port, _} = tls_server(dNSName: ~c"example.test")
+
+      assert {:ask, {:ok, r}} = run("https://example.test:#{port}/a", ctx)
+      assert r.content == "reached"
+      assert_received {:sni, ~c"example.test"}
+    end
+
+    test "a certificate for the address and another name is refused", %{ctx: ctx} do
+      {port, trust} = tls_server(dNSName: ~c"other.test", iPAddress: <<127, 0, 0, 1>>)
+
+      assert {:ask, {:error, {:fetch, message}}} = run("https://example.test:#{port}/a", ctx)
+      assert message =~ "hostname_check_failed"
+      assert_received {:sni, ~c"example.test"}
+
+      # Control: the same certificate passes when it is the address that is checked.
+      assert {:ok, socket} =
+               :ssl.connect({127, 0, 0, 1}, port, [verify: :verify_peer] ++ trust, 5_000)
+
+      :ssl.close(socket)
+    end
+
+    # Listens on loopback with a certificate for `names`, trusted by the fetches of this test, and
+    # reports the name each handshake asks for.
+    defp tls_server(names) do
+      test = self()
+      key = [key: {:namedCurve, :secp256r1}, digest: :sha256]
+      san = {:Extension, {2, 5, 29, 17}, false, names}
+      chain = %{root: key, intermediates: [], peer: key ++ [extensions: [san]]}
+
+      %{server_config: server, client_config: client} =
+        :public_key.pkix_test_data(%{
+          server_chain: chain,
+          client_chain: %{root: key, intermediates: [], peer: key}
+        })
+
+      sni = fn name ->
+        send(test, {:sni, name})
+        []
+      end
+
+      options = [ip: {127, 0, 0, 1}, active: false, mode: :binary, reuseaddr: true, sni_fun: sni]
+      {:ok, listener} = :ssl.listen(0, options ++ Keyword.take(server, [:cert, :key]))
+      {:ok, {_, port}} = :ssl.sockname(listener)
+      start_supervised!({Task, fn -> serve(listener) end})
+
+      trust = Keyword.take(client, [:cacerts])
+      put_web(:req_options, connect_options: [transport_opts: trust])
+      {port, trust}
+    end
+
+    defp serve(listener) do
+      with {:ok, socket} <- :ssl.transport_accept(listener),
+           {:ok, socket} <- :ssl.handshake(socket, 5_000),
+           {:ok, _request} <- :ssl.recv(socket, 0, 5_000) do
+        :ssl.send(
+          socket,
+          "HTTP/1.1 200 OK\r\ncontent-type: text/plain\r\ncontent-length: 7\r\n" <>
+            "connection: close\r\n\r\nreached"
+        )
+
+        :ssl.close(socket)
+      end
+
+      serve(listener)
     end
   end
 

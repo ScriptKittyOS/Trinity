@@ -139,15 +139,15 @@ defmodule Trinity.Tools.Web.Fetch do
     e -> {:error, {:fetch, Exception.message(e)}}
   end
 
-  # Judges the URL asked for and names the rule its redirects are held to: `{:public, start}`, or
-  # `{:only, start, port}` when it is not public. `start` is `{host, asked?}`.
-  defp first_hop(%URI{host: host, port: port}) do
+  # Judges the URL asked for and names the rule its redirects are held to: `{:public, origin,
+  # asked?}`, or `{:only, origin}` when it is not public. `origin` is `{scheme, host, port}`.
+  defp first_hop(%URI{host: host} = uri) do
     host = canonical(host)
     asked? = Process.get({__MODULE__, :asked, host}, false)
 
     case judge(host) do
       {:ok, target} ->
-        admitted(host, target, {host, asked?}, port)
+        admitted(target, origin(uri, host), asked?)
 
       {:error, :invalid} ->
         {:error, {:url, "not a host name or an address: #{inspect(host)}"}}
@@ -157,9 +157,11 @@ defmodule Trinity.Tools.Web.Fetch do
     end
   end
 
-  defp admitted(host, %{public?: public?} = target, {_, asked?} = start, port) do
+  defp origin(%URI{scheme: scheme, port: port}, host), do: {scheme, host, port}
+
+  defp admitted(%{public?: public?} = target, {_, host, _} = origin, asked?) do
     with :ok <- admit(host, target, asked?) do
-      rule = if public?, do: {:public, start}, else: {:only, start, port}
+      rule = if public?, do: {:public, origin, asked?}, else: {:only, origin}
       {:ok, target, rule}
     end
   end
@@ -204,16 +206,16 @@ defmodule Trinity.Tools.Web.Fetch do
     host = canonical(host)
 
     case rule do
-      {:public, start} -> public_hop(host, start)
-      {:only, {^host, _}, ^port} -> same_host_hop(host)
-      {:only, {from, _}, from_port} -> refused(host, "only #{from}:#{from_port} was approved")
+      {:public, {_, from, _}, asked?} -> public_hop(host, from, asked?)
+      {:only, {_, ^host, ^port}} -> same_host_hop(host)
+      {:only, {_, from, from_port}} -> refused(host, "only #{from}:#{from_port} was approved")
     end
   end
 
   defp next_hop(_, _),
     do: {:error, {:fetch, "redirect refused: the target is not an http or https URL"}}
 
-  defp public_hop(host, {from, asked?}) do
+  defp public_hop(host, from, asked?) do
     with {:listed, true} <- {:listed, egress?(host) or (asked? and host == from)},
          {:ok, %{public?: true} = target} <- judge(host) do
       {:ok, target}
@@ -269,7 +271,7 @@ defmodule Trinity.Tools.Web.Fetch do
       options
       |> Req.new()
       |> host_header(uri, host, literal?)
-      |> drop_sensitive(host, rule)
+      |> drop_sensitive(origin(uri, host), rule)
       |> Req.request()
     end
 
@@ -313,9 +315,11 @@ defmodule Trinity.Tools.Web.Fetch do
     Req.Request.put_header(req, "host", value)
   end
 
-  # Credentials a configuration set belong to the host asked for, not to where it redirects.
-  defp drop_sensitive(req, host, rule) do
-    if host == start_host(rule) do
+  # Credentials a configuration set belong to the scheme, host and port asked for, not to where it
+  # redirects: the same host over http would carry them in the clear, and another port is another
+  # server.
+  defp drop_sensitive(req, origin, rule) do
+    if origin == start(rule) do
       req
     else
       @sensitive_headers
@@ -324,8 +328,8 @@ defmodule Trinity.Tools.Web.Fetch do
     end
   end
 
-  defp start_host({:public, {host, _}}), do: host
-  defp start_host({:only, {host, _}, _}), do: host
+  defp start({:public, origin, _asked?}), do: origin
+  defp start({:only, origin}), do: origin
 
   defp handle(%Req.Response{status: status} = r, url) when status in 200..299 do
     type =
