@@ -69,6 +69,10 @@ defmodule Trinity.Receipts.VerifierTest do
     end
   end
 
+  # The registry holds every key the machine has used, so its last row need not be this chain's.
+  defp signing_key(%{"registry" => rows, "receipts" => [%{"key_id" => id} | _]}),
+    do: Enum.find(rows, &(&1["key_id"] == id))
+
   defp flip_byte(payload, at) do
     <<a::binary-size(at), b, rest::binary>> = payload
     <<a::binary, Bitwise.bxor(b, 1), rest::binary>>
@@ -113,7 +117,7 @@ defmodule Trinity.Receipts.VerifierTest do
       update_in(export["registry"], fn rows ->
         rows ++
           [
-            Map.merge(List.last(rows), %{
+            Map.merge(signing_key(export), %{
               "status" => "compromised",
               "valid_from" => "2099-01-01T00:00:00Z"
             })

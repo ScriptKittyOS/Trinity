@@ -56,7 +56,7 @@ network, playing the part of Iron Bank's prebuild step; it is not part of the su
   `openssl-libs`, which brings the CA trust store with it as `ca-certificates`), installed with
   `dnf --installroot` so the image's rpm database stays true to what is on disk. No package
   manager, compiler or shell history.
-* **Erlang/OTP 28**, the version `ci/container.tool-versions` names (28.5.0.8), built from source
+* **Erlang/OTP 28**, the version `ci/container.tool-versions` names (28.5.0.11), built from source
   with FIPS support against that OpenSSL (`docs/fips-leg.md`). The container's OTP is pinned apart
   from the desktop's, which waits for Burrito's builds; `docs/adr/0014-otp-pins-split.md` says why.
 * **The Trinity release**, under `/opt/trinity`, owned by root and not writable at run time.
@@ -134,13 +134,15 @@ of it against repo1's intake requirements, are the maintainer's.
 
 ## Known gaps, stated
 
-* **The OTP runtime's advisories are fixed, not justified.** The image builds OTP 28.5.0.8 (Slice
-  141), the floor the headless release refuses to boot below (`Trinity.Toolchain`). On 2026-10-08,
+* **The OTP runtime's advisories are fixed, not justified.** The image builds OTP 28.5.0.11, above
+  the floor the headless release refuses to boot below, 28.5.0.8 (`Trinity.Toolchain`, Slice 141).
+  One finding in the runtime has a row in `ci/headless/justifications.yaml`: CVE-2026-133565, which
+  the CVE record's range still covers and Erlang/OTP's advisory says 28.5.0.10 patched. On 2026-10-08,
   with one vulnerability database (built 2026-10-08T06:33:47Z), grype reported no advisory against
   the runtime of the 28.5.0.7 build, which had replaced a 28.5.0.5 build with 14 High or Critical
   findings in the runtime, among them CVE-2026-89422 in `ssl`. 28.5.0.8 fixes four more (ssl,
-  public_key and inets); the image workflow scans every build, and a finding without a
-  justification fails it. The desktop build runs an older OTP for now
+  public_key and inets), and 28.5.0.9 to 28.5.0.11 more (ssl and erts among them); the image
+  workflow scans every build, and a finding without a justification fails it. The desktop build runs an older OTP for now
   (`docs/adr/0014-otp-pins-split.md`); this image does not depend on it.
 * **The release still carries the local embedder** (`exla` and the XLA library, `tokenizers`) and
   some build-time libraries. Removing them from the regulated image is a change to what the release

@@ -44,7 +44,7 @@ defmodule Trinity.MixProject do
   # Prerequisites measured at slice 001 line 3, both outside hex and both pinned:
   #   * Zig **exactly** 0.16.0: burrito 1.6.0 compares for equality, not a range
   #     (deps/burrito/lib/burrito.ex `@zig_version_expected`). Pinned in `.tool-versions`.
-  #   * Rust 1.92.0 for the Tauri shell. Pinned in `rust-toolchain.toml`, not `.tool-versions`
+  #   * Rust 1.95.0 for the Tauri shell and mdex's NIF. Pinned in `rust-toolchain.toml`, not `.tool-versions`
   #     (see NOTES.md deviation D1).
   defp releases do
     [
@@ -185,7 +185,7 @@ defmodule Trinity.MixProject do
         {:file_system, "~> 1.1"},
         # Slice 059: the MCP server core (ADR-0007 decision 5), reached only through the
         # Trinity.MCP boundary; the slice measures its gap, 060 and 061 build on it.
-        {:beam_mcp, "~> 0.10.1"},
+        {:beam_mcp, "~> 1.0.2"},
         # Slice 050: durable scheduled work. Oban's Lite engine on SQLite, the Basic engine on
         # Postgres; Oban Web is the dashboard, Apache-2.0 on hex since its 2.12 line.
         {:oban, "~> 2.24"},

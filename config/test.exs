@@ -60,7 +60,9 @@ config :trinity, :tools,
   timeout_ms: 2_000
 
 # Slice 022: the web search provider in tests is the fake; the tests' roots are set per test.
-config :trinity, :web, search_provider: Trinity.Tools.Web.SearchProvider.Fake
+config :trinity, :web,
+  search_provider: Trinity.Tools.Web.SearchProvider.Fake,
+  resolver: {Trinity.FakeWeb, :resolve}
 
 # Slice 021: requests expire fast enough for AC6 to watch, and a session grant lasts an hour.
 config :trinity, :permissions, expiry_ms: 1_000, session_grant_ms: 3_600_000

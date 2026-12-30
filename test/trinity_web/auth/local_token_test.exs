@@ -105,8 +105,8 @@ defmodule TrinityWeb.Auth.LocalTokenTest do
 
   test "a privileged act under the shared token is receipted as local_token, not as a person" do
     scope = Trinity.Receipts.access_scope()
-    Trinity.Receipts.stop_writer(scope)
-    on_exit(fn -> Trinity.Receipts.stop_writer(scope) end)
+    Trinity.TestSupport.AccessWriter.stop()
+    on_exit(&Trinity.TestSupport.AccessWriter.stop/0)
 
     conn = post(from(9), "/auth/token", %{"secret" => @token})
     assert conn |> recycle() |> get("/settings/export.tar.gz") |> Map.fetch!(:status) == 200

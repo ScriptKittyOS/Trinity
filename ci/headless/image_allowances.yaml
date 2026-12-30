@@ -34,7 +34,7 @@ allowances:
   # capability probe signs with. The private half is published in jose's source; it is the same
   # in every copy of jose and protects nothing. Iron Bank's rule names test material, so this is
   # for the owner's AC7 review to see, not to hide.
-  - path: "/opt/trinity/lib/jose-1.11.12/ebin/jose_server.beam"
+  - path: "/opt/trinity/lib/jose-1.11.13/ebin/jose_server.beam"
     kinds: ["private_key"]
     sha256: ["01bd092767f5183944bb4f93406659a6db0e9c3f89b664004eb8a07da83012bb"]
     reason: "jose's published RSA test key pair, used by its capability probe (jose_server.erl rsa_private_key/0)"

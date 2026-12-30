@@ -17,6 +17,15 @@ defmodule Trinity.FakeWeb do
   <aside>Sidebar noise</aside><footer>Footer noise</footer></body></html>
   """
 
+  @doc """
+  The resolver tests get from `config/test.exs`, so none of them needs a network: the
+  `example` names are public, nothing else resolves.
+  """
+  def resolve(host) when host in ["example.test", "example.com", "www.example.org"],
+    do: {:ok, [{93, 184, 216, 34}]}
+
+  def resolve(_host), do: {:error, :nxdomain}
+
   @doc false
   def init(opts), do: opts
 
