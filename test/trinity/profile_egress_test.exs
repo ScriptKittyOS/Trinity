@@ -50,7 +50,8 @@ defmodule Trinity.ProfileEgressTest do
 
     test "a host on the list fetches without asking; one off it asks" do
       ctx = %Context{}
-      assert Fetch.escalate(%{"url" => "https://docs.internal/a"}, ctx) == nil
+      # Listed or not, a `.internal` name is not a public address, so it asks.
+      assert Fetch.escalate(%{"url" => "https://docs.internal/a"}, ctx) == :ask
       assert Fetch.escalate(%{"url" => "https://www.example.org/a"}, ctx) == nil
       assert Fetch.escalate(%{"url" => "https://example.com/a"}, ctx) == :ask
     end
