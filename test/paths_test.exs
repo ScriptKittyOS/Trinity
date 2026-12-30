@@ -21,6 +21,14 @@ defmodule PathsTest do
       path == dir or String.starts_with?(path, dir <> "/") or
         String.starts_with?(path, dir <> "\\")
 
+  # config/test.exs: a test that writes a backup must not write it into the owner's folder. Not
+  # on macOS, where the data directory follows HOME.
+  if :os.type() != {:unix, :darwin} do
+    test "the suite's data directory is under the project's tmp/, not the machine's own" do
+      assert inside?(Paths.data_dir(), Path.expand("../tmp", __DIR__))
+    end
+  end
+
   describe "data_dir/2 resolves a different root per OS" do
     test "linux honours XDG_DATA_HOME" do
       got = Paths.data_dir({:unix, :linux}, env(%{"XDG_DATA_HOME" => "/home/a/.local/share"}))

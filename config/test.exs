@@ -279,9 +279,21 @@ config :trinity,
   secrets_dir:
     Path.expand("../tmp/test_secrets-#{System.get_env("MIX_TEST_PARTITION", "0")}", __DIR__)
 
-# Slice 135: the suite's application runs against the machine's own data directory, so the boot
-# migration is off here; the boot-node test turns it on in a child with its own data directory.
+# Slice 135: the boot migration moves secrets out of a data directory, and is off for the suite; the boot-node test turns it on in a child with its own data directory.
 config :trinity, Trinity.Secrets.Migration, enabled: false
+
+# The suite's data directory (`Trinity.Paths.data_dir/0`: file backups, and whatever else a test
+# writes there) is under the project's ignored tmp/, never the machine's own. XDG_DATA_HOME moves
+# it on Linux and APPDATA on Windows; on macOS it follows HOME, which is left alone. A VM the
+# suite spawns inherits the marker, so the data directory its caller gave it stands.
+if System.get_env("TRINITY_TEST_DATA_HOME") == nil do
+  data_home =
+    Path.expand("../tmp/test_data-#{System.get_env("MIX_TEST_PARTITION", "0")}", __DIR__)
+
+  System.put_env(
+    Map.new(["TRINITY_TEST_DATA_HOME", "XDG_DATA_HOME", "APPDATA"], &{&1, data_home})
+  )
+end
 
 # Slice 032: the suite embeds with the deterministic fake; nothing leaves the machine and no
 # model is needed.
